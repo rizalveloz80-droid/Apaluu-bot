@@ -1,6 +1,6 @@
-# V49.13 - GLOBAL LEAD MARKET + INDO PUMP + BAHAYA KENDOR!
-# V49.12 + ENTRY GLOBAL LEAD = HARGA + INDO PUMP TAG/OP/H + BAHAYA KENDOR!
-# TOP 5 = 2 GLOBAL LEAD + 3 LAINNYA!
+# V49.14 - GLOBAL LEAD ANTI CRASH + SCAN DINI + TIER 0 + OI/MCAP + BULLISH + GAS AWAL!
+# V49.13 + GLOBAL LEAD 4 TIPE ANTI CRASH (OR) + SCAN DINI + GAS AWAL LONGGAR!
+# TOP 5 = 2 GLOBAL LEAD + 3 LAINNYA! ENTRY GLOBAL LEAD = HARGA!
 import requests
 import os
 import json
@@ -33,7 +33,7 @@ BLACKLIST = {
  'ustc_idr','luna2_idr','btt_idr',
  'bttc_idr','dgb_idr','qtum_idr',
  'waves_idr','zrx_idr','omg_idr',
- 'bat_idr','iost_idr',
+ 'bat_idr','neorpnew_idr','iost_idr',
  'sc_idr','zcash_idr','dash_idr',
  'xem_idr','bcd_idr','bcha_idr',
  'shib_idr','pepe_idr','floki_idr',
@@ -616,13 +616,22 @@ def scan():
             tier_volglobal.append((score_vg, f"🔥 VOL+GLOBAL! | {sym} Rp{price:.0f} | Vol 1J {vol_1j_ratio:.1f}% Global {gp:.1f}% | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | ENTRY {ent_txt} | CUT {vg_cut:.0f} | TP1 {vg_tp1:.0f} TP2 {vg_tp2:.0f} | MODAL 200rb!"))
             top_priority.append((score_vg+28, f"🏆 TOP [VOL+GLOBAL]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {vg_cut:.0f} | TP1 {vg_tp1:.0f} TP2 {vg_tp2:.0f} | Vol 1J {vol_1j_ratio:.1f}% Global {gp:.1f}% Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | MODAL 200rb!"))
         gap_lead = (gp-naik) if has_g else 0
-        # V49.13 - GLOBAL LEAD SAMA KAYAK V49.12, TAPI ENTRY = HARGA!
+        # V49.14 - GLOBAL LEAD + 4 TIPE ANTI CRASH (OR) BIAR GAK KETINGGALAN!
+        # Jalur 1: OI +1% + MCAP >-5% | Jalur 2: Vol 1J >=2% + MCAP >-5% | Jalur 3: Global >=12% + GAP >3% KUAT!
+        anti_crash_oi = has_oi and oi_1j_chg > 1.0 and mcap_chg > -5.0
+        anti_crash_vol = vol_1j_ratio >= 2.0 and mcap_chg > -5.0
+        anti_crash_kuat = gp >= 12.0 and gap_lead > 3.0
+        anti_crash_ok = anti_crash_oi or anti_crash_vol or anti_crash_kuat
+        # Kalo MCAP gak ada data (CoinGecko 250 doang), jangan tolak! Anggap OK kalo Vol / Global kuat!
+        if mcap_chg == 0 and (vol_1j_ratio >= 2.0 or gp >= 12.0):
+            anti_crash_ok = True
         is_global_lead = (
          has_g and gp >= 5.0 and gap_lead > 1.0
          and prem_ok and 0.0 <= naik <= 15.0
          and 20_000_000 <= vol <= 1_500_000_000
          and pos <= 50
          and chg_15m > -1.0
+         and anti_crash_ok
         )
         if is_global_lead:
             lead_entry = price
@@ -630,20 +639,17 @@ def scan():
             lead_tp1 = price*1.10
             lead_tp2 = price*1.25
             score_lead = gp + gap_lead
-            tier_lead.append((score_lead, f"🌍 GLOBAL LEAD! | {sym} Rp{price:.0f} | Global {gp:.1f}% GAP {gap_lead:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | ENTRY {lead_entry:.0f} MARKET! | CUT {lead_cut:.0f} | TP1 {lead_tp1:.0f} TP2 {lead_tp2:.0f} | MODAL 200rb!"))
+            tier_lead.append((score_lead, f"🌍 GLOBAL LEAD! | {sym} Rp{price:.0f} | Global {gp:.1f}% GAP {gap_lead:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | OI {oi_1j_chg:.1f}% MCAP {mcap_chg:.1f}% | ENTRY {lead_entry:.0f} MARKET! | CUT {lead_cut:.0f} | TP1 {lead_tp1:.0f} TP2 {lead_tp2:.0f} | MODAL 200rb!"))
             top_priority.append((score_lead+100, f"🏆 TOP [GLOBAL LEAD]! | {sym} Rp{price:.0f} | ENTRY {lead_entry:.0f} MARKET! | CUT {lead_cut:.0f} | TP1 {lead_tp1:.0f} TP2 {lead_tp2:.0f} | Global {gp:.1f}% GAP {gap_lead:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% | MODAL 200rb!"))
-        is_global_lead_now = has_g and gp >= 5.0 and (gp-naik) > 1.0 and prem_ok and 0.0 <= naik <= 15.0 and pos <= 50
+        is_global_lead_now = is_global_lead
         is_oi_breakout = (10.0 <= naik <= 30.0 and 40 <= pos <= 70 and vol >= 1_000_000_000) or (oi_ok_for_breakout and mcap_ok_for_breakout and vol >= 200_000_000) or is_global_lead_now
-        # V49.13 - PUMP BAHAYA DIKENDORIN! BIAR KOIN MASIH BAWAH GAK KEBUANG!
-        # Dulu: Pos >80% + Naik >15% = BAHAYA! Sekarang: Pos >90% + Naik >30% = BAHAYA!
+        # V49.14 - PUMP BAHAYA TETEP KENDOR! BIAR KOIN MASIH BAWAH GAK KEBUANG!
         is_bahaya_beneran = ((pos > 90 and naik > 30) or (chg_15m < -5.0 and pos > 85)) and not is_oi_breakout
-        # Dulu: Prem 30-100% + Naik >10% + Pos >20% = BAHAYA MAHAL! Sekarang: Prem 50%+ Naik 20%+ Pos 60%+!
         is_bahaya_mahal = has_g and (50 < premium < 100 or premium == 999) and naik >= 20.0 and pos >= 60 and not is_oi_breakout
         is_indo_mahal_80 = has_g and premium >= 80 and naik >= 15.0 and pos >= 50 and not is_oi_breakout
         is_indo_lead_watch = has_g and 30 < premium < 100 and 0 <= naik <= 10.0 and pos < 20 and chg_15m >= -2.0 and vol >= 30_000_000 and not is_oi_breakout and not is_bahaya_beneran and not is_bahaya_mahal
         is_pump_lanjutan = (30.0 <= naik <= 60.0 and 40 <= pos <= 70 and 20_000_000 <= vol <= 500_000_000 and (premium < -20 or premium > 30) and -3.0 <= chg_15m <= 1.0 and not is_oi_breakout and not is_bahaya_beneran)
         is_trending = (20.0 <= naik <= 65.0 and 100_000_000 <= vol <= 2_000_000_000 and 30 <= pos <= 85 and 0.0 < chg_15m <= 3.0 and -20 <= premium <= 30 and not is_oi_breakout)
-        # V49.13 - INDO PUMP! BUAT TAG / OP / H! BIAR GAK ILANG!
         is_indo_pump = (
          20.0 <= naik <= 60.0 and 40 <= pos <= 85
          and vol >= 100_000_000 and -2.0 <= chg_15m <= 5.0
@@ -668,8 +674,12 @@ def scan():
             else:
                 tier_bahaya.append(f"⛔ BAHAYA PUMP! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | UDAH PUCUK! JANGAN KEJAR!")
             continue
+        # V49.14 - SCAN DINI! GAS AWAL DILUASIN! Kalo p15/p60 gak ada, tetep nongol!
         score_gas = vol_1j_ratio + (vol_ratio*2 if vol_ratio else 0)
-        if 0 <= naik <= 4.0 and 5 <= pos <= 35 and p15 is not None and p60 is not None and abs(chg_15m) < 1.5 and abs(chg_60m) < 2.0 and vol >= 80_000_000 and vol_1j_ratio >= 2.0 and has_g and gp >= 1.0:
+        gas_chg_ok = True
+        if p15 is not None and p60 is not None:
+            gas_chg_ok = abs(chg_15m) < 1.5 and abs(chg_60m) < 2.0
+        if 0 <= naik <= 4.0 and 5 <= pos <= 35 and gas_chg_ok and vol >= 80_000_000 and vol_1j_ratio >= 1.5 and has_g and gp >= 1.0:
             tier_gas.append((score_gas, f"⛽ GAS AWAL! | {sym} Rp{price:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn (6J {vol_ratio:.1f}x, 1J {vol_1j_ratio:.1f}%) | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
             if gap > 1.0:
                 top_priority.append((score_gas+10, f"🏆 TOP [GAS AWAL]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
@@ -685,6 +695,7 @@ def scan():
             score_indo = vol_1j_ratio + (vol_ratio*3 if vol_ratio else 0)
             tier_indo.append((score_indo, f"👑 BANDAR INDO [{tipe}]! | {sym} Rp{price:.0f} | Vol 6J {vol_ratio:.1f}x (1J {vol_1j_ratio:.1f}%) | Naik {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
             top_priority.append((score_indo+18, f"🏆 TOP [BANDAR INDO]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
+        # V49.14 - BULLISH GLOBAL DICEK LAGI! DITAMBAH TIPE C BIAR LEBIH AWAL!
         is_global_a = has_g and gp >= 3.0 and 0.3 <= naik <= 5.0 and pos <= 45 and vol >= 150_000_000 and prem_ok
         is_global_b = has_g and gp >= 5.0 and 0 <= naik <= 5.0 and pos <= 45 and vol >= 80_000_000 and prem_ok
         is_global_c = has_g and gp >= 2.0 and 0 <= naik <= 3.0 and pos <= 30 and vol >= 200_000_000 and prem_ok
@@ -739,10 +750,10 @@ def scan():
             top_5.append(line)
         if len(top_5) >= 5:
             break
-    msg = f"=== V49.13 - GLOBAL LEAD MARKET + INDO PUMP + BAHAYA KENDOR! {now} - {len(tickers)} KOINS ===\n"
+    msg = f"=== V49.14 - GLOBAL LEAD ANTI CRASH + SCAN DINI! {now} - {len(tickers)} KOINS ===\n"
     msg += "🏆 TOP 5 ENTRI [2 GLOBAL LEAD + 3 LAINNYA]:\n"
     msg += ("\n".join(top_5) if top_5 else "Belum ada TOP 5!") + "\n\n"
-    msg += "🌍 GLOBAL LEAD PRIORITY [MAX 5 - SELALU MUNCUL]:\n"
+    msg += "🌍 GLOBAL LEAD PRIORITY [MAX 5 - ANTI CRASH + GAK KETINGGALAN]:\n"
     msg += ("\n".join(tier_lead_s[:5]) if tier_lead_s else "Gak ada GLOBAL LEAD!") + "\n\n"
     msg += "⚡ PRE-PUMP [MAX 5]:\n"
     msg += ("\n".join(tier_prepump[:5]) if tier_prepump else "Gak ada PRE-PUMP!") + "\n\n"
@@ -776,7 +787,7 @@ def scan():
     msg += ("\n".join(tier_lead_s[:5]) if tier_lead_s else "Belum ada GLOBAL LEAD!") + "\n\n"
     msg += "⛔ PUMP BAHAYA [MAX 10 - DIKENDORIN!]:\n"
     msg += ("\n".join(tier_bahaya[:10]) if tier_bahaya else "Gak ada pump bahaya!") + "\n\n"
-    msg += "📌 V49.13! GLOBAL LEAD ENTRY = HARGA! BAHAYA KENDOR! Pos 90% + Naik 30% baru BAHAYA! INDO PUMP = TAG/OP/H! PRE-PUMP = SIAP-SIAP! TOP = BELI! VERTIKAL = TUNGGU RETEST! CEK HARGA LIVE! JANGAN BELI KALO UDAH +5% DARI ENTRY! CUT 3-7%! TP1 10% TP2 25%! MANUAL! Bot tiap 5 menit!\n"
+    msg += "📌 V49.14! GLOBAL LEAD ANTI CRASH! OI / VOL / GLOBAL KUAT! ENTRY = HARGA! BAHAYA KENDOR! SCAN DINI! GAS AWAL LONGGAR! PRE-PUMP = SIAP-SIAP! TOP = BELI! VERTIKAL = TUNGGU RETEST! CEK HARGA LIVE! JANGAN BELI KALO UDAH +5% DARI ENTRY! CUT 3-7%! TP1 10% TP2 25%! MANUAL! Bot tiap 5 menit!\n"
     return msg
 if __name__ == "__main__":
     send_tele(scan())
