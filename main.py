@@ -1,6 +1,6 @@
-# V49.16 - GLOBAL LEAD ANTI CRASH + TIER 0 NEW + INDO MAHAL BAWAH + TOP 5 FULL + BREAKOUT ENTRY FIX + CJL BLACKLIST!
-# V49.15 + 4 BUG FIX: TOP 5 FULL + BREAKOUT ENTRY = HARGA x 0,97 + BREAKOUT KECIL PREM <20% + KOIN Rp<10 FILTER + CJL BLACKLIST!
-# TOP 5 = 2 GLOBAL LEAD + 3 LAINNYA! ENTRY GLOBAL LEAD = HARGA! BAHAYA KENDOR! GAK KETINGGALAN!
+# V49.17 - FINAL FIX! TOP SKOR + GLOBAL FILTER + 999 FILTER + TOP FILL URUT!
+# V49.16 + 7 BUG FIX: BREAKOUT TOP GAP FIX + BREAKOUT GLOBAL FILTER + MAHAL 999 FIX + GAS/PUMP TOP GAP FIX + TOP FILL SORT!
+# TOP 5 = 2 GLOBAL LEAD + 3 LAINNYA! ENTRY GLOBAL LEAD = HARGA! BREAKOUT ENTRY = HARGA x 0,97! CJL BLACKLIST!
 import requests
 import os
 import json
@@ -447,7 +447,7 @@ def scan():
     tier_prepump = []
     tier_vertikal = []
     top_priority = []
-    # V49.16 - USD FIX! Dari USDT_IDR + validasi 14.000-19.000!
+    top_fill_pool = []
     USD_IDR = 16500
     try:
         j = safe_json(
@@ -473,7 +473,6 @@ def scan():
         gname = gsrc.get(t['pair'], "-")
         gp_txt = f"Global {gp:.1f}% [{gname}]"
         has_g = t['pair'] in has_global
-        # V49.16 - PREM FIX! Prem >150% baru 999! Prem 80% tetep valid!
         if has_g and t['pair'] in gprice and float(gprice.get(t['pair'], 0)) > 0:
             fair = float(gprice[t['pair']]) * USD_IDR
             premium_raw = (price-fair)/fair*100 if fair > 0 else 999
@@ -485,11 +484,14 @@ def scan():
                 prem_txt = f"Prem {premium:.1f}%"
         else:
             premium = 999
-            prem_txt = "Prem - [NO GLOBAL]"
+            prem_txt = "Prem ? [MAPPING?]"
             if not has_g:
                 gp_txt = "Global - [NO GLOBAL]"
-        prem_ok = premium < 10
-        # V49.16 - KOIN Rp<10 FILTER! Kecuali Vol >500Mn!
+        # V49.17 - PREM VALID! 999 = ERROR! Bukan mahal!
+        prem_valid = premium != 999
+        prem_txt_safe = prem_txt if prem_valid else "Prem ?"
+        prem_display = f"{premium:.0f}%" if prem_valid else "?"
+        prem_ok = prem_valid and premium < 10
         is_micro = price < 10 and vol < 500_000_000
         phist = price_hist.get(t['pair'], [])
         if isinstance(phist, dict):
@@ -582,33 +584,39 @@ def scan():
             tier_gap1b.append((gap, f"🚀 TIER 1B | {sym} Rp{price:.0f} | GAP {gap:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% [{gname}] | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
         if has_g and gap > 2.0 and naik >= 0.5 and chg_15m > 0.0 and vol >= 100_000_000 and vol_1j_ratio >= 2.0 and pos < 35 and prem_ok:
             tier_gap2.append((gap, f"🔥 TIER 2 | {sym} Rp{price:.0f} | GAP {gap:.1f}% | Indo {naik:.1f}% +15m {chg_15m:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
-        # V49.16 - BREAKOUT ENTRY FIX! ENTRY = HARGA x 0,97! Bukan OB!
-        if not is_micro and 10.0 <= naik <= 30.0 and 40 <= pos <= 70 and vol >= 1_000_000_000 and chg_15m > 0.0:
+        # V49.17 - BREAKOUT GEDE + GLOBAL FILTER + SKOR FIX! Gak pake GAP!
+        is_breakout_gede = (
+         not is_micro and 10.0 <= naik <= 30.0 and 40 <= pos <= 70 and vol >= 1_000_000_000 and chg_15m > 0.0
+         and ((has_g and gp >= -1.0) or vol >= 2_000_000_000)
+        )
+        if is_breakout_gede:
             br_entry = price*0.97
             br_cut = price*0.93
             br_tp1 = price*1.10
             br_tp2 = price*1.25
-            score_br = vol/1e9 + naik
+            score_br = vol/1e9*10 + naik + 30
             tier_breakout.append((score_br, f"🚀 BREAKOUT! | {sym} Rp{price:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {br_entry:.0f} | CUT {br_cut:.0f} | TP1 {br_tp1:.0f} TP2 {br_tp2:.0f} | MODAL 200rb!"))
-            if gap > 2.0:
-                top_priority.append((score_br+25, f"🏆 TOP [BREAKOUT]! | {sym} Rp{price:.0f} | ENTRY {br_entry:.0f} | CUT {br_cut:.0f} | TP1 {br_tp1:.0f} TP2 {br_tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
-        # V49.16 - BREAKOUT KECIL + PREM <20% + Bukan 999 + Bukan Micro!
+            top_priority.append((score_br+25, f"🏆 TOP [BREAKOUT]! | {sym} Rp{price:.0f} | ENTRY {br_entry:.0f} | CUT {br_cut:.0f} | TP1 {br_tp1:.0f} TP2 {br_tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
+            top_fill_pool.append((score_br+25, f"🏆 TOP [BREAKOUT]! | {sym} Rp{price:.0f} | ENTRY {br_entry:.0f} | CUT {br_cut:.0f} | TP1 {br_tp1:.0f} TP2 {br_tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
+        # V49.17 - BREAKOUT KECIL + GLOBAL >= -1% + PREM <20% + PREM VALID!
         is_breakout_kecil = (
          not is_micro and 8.0 <= naik <= 25.0 and 30 <= pos <= 65 and 15_000_000 <= vol < 200_000_000
-         and chg_15m > -1.0 and premium < 20 and premium != 999
+         and chg_15m > -1.0 and prem_valid and premium < 20 and has_g and gp >= -1.0
         )
         if is_breakout_kecil:
             bk_entry = price*0.97
             bk_cut = price*0.93
-            tier_breakout.append((naik, f"🚀 BREAKOUT KECIL! | {sym} Rp{price:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | VOL KECIL TAPI BREAKOUT! ENTRY {bk_entry:.0f} | CUT {bk_cut:.0f} | TP1 {price*1.10:.0f} TP2 {price*1.25:.0f} | MODAL 200rb!"))
-            top_priority.append((naik+22, f"🏆 TOP [BREAKOUT KECIL]! | {sym} Rp{price:.0f} | ENTRY {bk_entry:.0f} | CUT {bk_cut:.0f} | TP1 {price*1.10:.0f} TP2 {price*1.25:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
+            score_bk = naik + 15
+            tier_breakout.append((score_bk, f"🚀 BREAKOUT KECIL! | {sym} Rp{price:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | VOL KECIL TAPI BREAKOUT! ENTRY {bk_entry:.0f} | CUT {bk_cut:.0f} | TP1 {price*1.10:.0f} TP2 {price*1.25:.0f} | MODAL 200rb!"))
+            top_priority.append((score_bk+10, f"🏆 TOP [BREAKOUT KECIL]! | {sym} Rp{price:.0f} | ENTRY {bk_entry:.0f} | CUT {bk_cut:.0f} | TP1 {price*1.10:.0f} TP2 {price*1.25:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
+            top_fill_pool.append((score_bk+10, f"🏆 TOP [BREAKOUT KECIL]! | {sym} Rp{price:.0f} | ENTRY {bk_entry:.0f} | CUT {bk_cut:.0f} | TP1 {price*1.10:.0f} TP2 {price*1.25:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
         is_oi_real = (
          has_oi and oi_1j_chg > 1.0
          and (mcap_chg > -5.0 or not has_mcap)
          and chg_15m > 0.0 and chg_60m > -5.0
          and (price/high > 0.75 if high > 0 else False)
          and 0 <= naik <= 20.0 and pos <= 50
-         and vol >= 200_000_000 and premium < 15
+         and vol >= 200_000_000 and prem_valid and premium < 15
         )
         is_volglobal = (
          (not has_oi)
@@ -616,7 +624,7 @@ def scan():
          and chg_15m > 0.0 and chg_60m > -5.0
          and (price/high > 0.75 if high > 0 else False)
          and 0 <= naik <= 20.0 and pos <= 50
-         and vol >= 200_000_000 and premium < 15
+         and vol >= 200_000_000 and prem_valid and premium < 15
          and gap > 1.0
         )
         oi_ok_for_breakout = is_oi_real or is_volglobal
@@ -666,16 +674,24 @@ def scan():
          ((pos > 92 and naik > 35 and chg_15m > 0) or (chg_15m < -7.0 and pos > 90 and naik > 35))
          and not is_oi_breakout and not is_koreksi_bareng and not is_micro
         )
-        is_bahaya_mahal = has_g and (50 < premium < 150 or premium == 999) and naik >= 20.0 and pos >= 60 and not is_oi_breakout and not is_micro
-        is_indo_mahal_80 = has_g and premium >= 80 and naik >= 15.0 and pos >= 50 and not is_oi_breakout and not is_micro
-        is_indo_lead_watch = has_g and 30 < premium < 150 and 0 <= naik <= 10.0 and pos < 20 and chg_15m >= -2.0 and vol >= 30_000_000 and not is_oi_breakout and not is_bahaya_beneran and not is_bahaya_mahal
+        # V49.17 - BAHAYA MAHAL WAJIB PREM VALID! HAPUS 999!
+        is_bahaya_mahal = prem_valid and has_g and 50 < premium < 150 and naik >= 20.0 and pos >= 60 and not is_oi_breakout and not is_micro
+        is_indo_mahal_80 = prem_valid and has_g and premium >= 80 and naik >= 15.0 and pos >= 50 and not is_oi_breakout and not is_micro
+        is_indo_lead_watch = prem_valid and has_g and 30 < premium < 150 and 0 <= naik <= 10.0 and pos < 20 and chg_15m >= -2.0 and vol >= 30_000_000 and not is_oi_breakout and not is_bahaya_beneran and not is_bahaya_mahal
+        # V49.17 - INDO MAHAL BAWAH WAJIB PREM VALID 50-150!
         is_indo_mahal_bawah = (
-         has_g and premium >= 50 and 8.0 <= naik <= 20.0 and 30 <= pos <= 60
+         prem_valid and has_g and 50 <= premium < 150 and 8.0 <= naik <= 20.0 and 30 <= pos <= 60
          and vol >= 15_000_000 and gp < 2.0 and chg_15m > -2.0
          and not is_oi_breakout and not is_bahaya_beneran and not is_bahaya_mahal
         )
-        is_pump_lanjutan = (not is_micro and 30.0 <= naik <= 60.0 and 40 <= pos <= 70 and 20_000_000 <= vol <= 500_000_000 and (premium < -20 or premium > 30) and -3.0 <= chg_15m <= 1.0 and not is_oi_breakout and not is_bahaya_beneran)
-        is_trending = (not is_micro and 20.0 <= naik <= 65.0 and 100_000_000 <= vol <= 2_000_000_000 and 30 <= pos <= 85 and 0.0 < chg_15m <= 3.0 and -20 <= premium <= 30 and not is_oi_breakout)
+        # V49.17 - WATCH PREM ?! Buat Prem 999! Bukan mahal!
+        is_watch_prem_unk = (
+         (not prem_valid) and has_g and 8.0 <= naik <= 25.0 and 30 <= pos <= 65
+         and vol >= 50_000_000 and chg_15m > -2.0
+         and not is_oi_breakout and not is_bahaya_beneran
+        )
+        is_pump_lanjutan = (not is_micro and 30.0 <= naik <= 60.0 and 40 <= pos <= 70 and 20_000_000 <= vol <= 500_000_000 and prem_valid and (premium < -20 or premium > 30) and -3.0 <= chg_15m <= 1.0 and not is_oi_breakout and not is_bahaya_beneran)
+        is_trending = (not is_micro and 20.0 <= naik <= 65.0 and 100_000_000 <= vol <= 2_000_000_000 and 30 <= pos <= 85 and 0.0 < chg_15m <= 3.0 and prem_valid and -20 <= premium <= 30 and not is_oi_breakout)
         is_indo_pump = (
          not is_micro and 20.0 <= naik <= 60.0 and 40 <= pos <= 85
          and vol >= 100_000_000 and -2.0 <= chg_15m <= 5.0
@@ -684,7 +700,9 @@ def scan():
         if is_indo_lead_watch:
             tier_watch.append(f"👀 WATCH INDO LEAD! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | TUNGGU +15m >0,5%! | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!")
         if is_indo_mahal_bawah:
-            tier_watch.append(f"👀 INDO MAHAL BAWAH! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {premium:.0f}% TAPI MASIH BAWAH! Pos {pos:.0f}%! JANGAN BAHAYA! TUNGGU GLOBAL NYUSUL / RETEST! | ENTRY {price*0.95:.0f} | CUT {price*0.92:.0f} | TP1 {price*1.10:.0f} | MODAL 200rb!")
+            tier_watch.append(f"👀 INDO MAHAL BAWAH! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {prem_display} TAPI MASIH BAWAH! Pos {pos:.0f}%! JANGAN BAHAYA! TUNGGU GLOBAL NYUSUL / RETEST! | ENTRY {price*0.95:.0f} | CUT {price*0.92:.0f} | TP1 {price*1.10:.0f} | MODAL 200rb!")
+        if is_watch_prem_unk:
+            tier_watch.append(f"👀 WATCH PREM ?! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | PREM GAK TAU! MAPPING? JANGAN BILANG MAHAL! TUNGGU PREM VALID! | ENTRY {price*0.95:.0f} | CUT {price*0.92:.0f} | TP1 {price*1.10:.0f} | MODAL 200rb!")
         if is_pump_lanjutan:
             pl_cut = price*0.93
             pl_tp1 = price*1.15
@@ -696,9 +714,9 @@ def scan():
             tier_pump_lanjutan.append(f"👀 INDO PUMP! | {sym} Rp{price:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO PUMP TANPA GLOBAL! TUNGGU RETEST MA7! JANGAN KEJAR! | ENTRY {price*0.90:.0f} | CUT {price*0.87:.0f} | TP1 {price*1.10:.0f} | MODAL 200rb!")
         if is_bahaya_beneran or is_bahaya_mahal or is_indo_mahal_80:
             if is_indo_mahal_80 and not is_bahaya_beneran:
-                tier_bahaya.append(f"⛔ BAHAYA INDO MAHAL 80%! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {premium:.0f}% DARI GLOBAL! JANGAN BELI!")
+                tier_bahaya.append(f"⛔ BAHAYA INDO MAHAL 80%! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {prem_display} DARI GLOBAL! JANGAN BELI!")
             elif is_bahaya_mahal and not is_bahaya_beneran:
-                tier_bahaya.append(f"⛔ BAHAYA MAHAL! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {premium:.0f}%! JANGAN BELI!")
+                tier_bahaya.append(f"⛔ BAHAYA MAHAL! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {prem_display}! JANGAN BELI!")
             else:
                 tier_bahaya.append(f"⛔ BAHAYA PUMP! | {sym} Rp{price:.0f} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | UDAH PUCUK! JANGAN KEJAR!")
             continue
@@ -708,7 +726,8 @@ def scan():
             gas_chg_ok = abs(chg_15m) < 1.5 and abs(chg_60m) < 2.0
         if 0 <= naik <= 4.0 and 5 <= pos <= 35 and gas_chg_ok and vol >= 80_000_000 and vol_1j_ratio >= 1.5 and has_g and gp >= 1.0:
             tier_gas.append((score_gas, f"⛽ GAS AWAL! | {sym} Rp{price:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn (6J {vol_ratio:.1f}x, 1J {vol_1j_ratio:.1f}%) | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
-            if gap > 1.0:
+            # V49.17 - GAS AWAL TOP GAP FIX! GAP >0% ATAU Global >=1%!
+            if gap > 0.0 or gp >= 1.0:
                 top_priority.append((score_gas+10, f"🏆 TOP [GAS AWAL]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
         is_pump_cepet = (
          0 <= naik <= 6.0 and 5 <= pos <= 50 and vol >= 50_000_000
@@ -717,7 +736,7 @@ def scan():
         if is_pump_cepet:
             score_pump = vol_1j_ratio + (vol_ratio*3 if vol_ratio else 0)
             tier_pump.append((score_pump, f"🚀 PUMP CEPET! | {sym} Rp{price:.0f} | Vol 6J {vol_ratio:.1f}x (1J {vol_1j_ratio:.1f}%) | Naik {naik:.1f}% Pos {pos:.0f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
-            if gap > 1.0:
+            if gap > 0.0 or gp >= 0.5:
                 top_priority.append((score_pump+20, f"🏆 TOP [PUMP CEPET]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
         is_indo_a = vol_ratio >= 2.5 and vol_6h and vol_6h >= 20_000_000 and 0 <= naik <= 3.0 and 15 <= pos <= 45 and vol >= 150_000_000
         is_indo_b = vol >= 300_000_000 and vol_ratio >= 1.5 and 0 <= naik <= 5.0 and 10 <= pos <= 50
@@ -726,6 +745,7 @@ def scan():
             score_indo = vol_1j_ratio + (vol_ratio*3 if vol_ratio else 0)
             tier_indo.append((score_indo, f"👑 BANDAR INDO [{tipe}]! | {sym} Rp{price:.0f} | Vol 6J {vol_ratio:.1f}x (1J {vol_1j_ratio:.1f}%) | Naik {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | MODAL 200rb!"))
             top_priority.append((score_indo+18, f"🏆 TOP [BANDAR INDO]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
+            top_fill_pool.append((score_indo+18, f"🏆 TOP [BANDAR INDO]! | {sym} Rp{price:.0f} | ENTRY {ent_txt} | CUT {cut:.0f} | TP1 {tp1:.0f} TP2 {tp2:.0f} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!"))
         is_global_a = has_g and gp >= 3.0 and 0.3 <= naik <= 5.0 and pos <= 45 and vol >= 150_000_000 and prem_ok
         is_global_b = has_g and gp >= 5.0 and 0 <= naik <= 5.0 and pos <= 45 and vol >= 80_000_000 and prem_ok
         is_global_c = has_g and gp >= 2.0 and 0 <= naik <= 3.0 and pos <= 30 and vol >= 200_000_000 and prem_ok
@@ -780,9 +800,10 @@ def scan():
             top_5.append(line)
         if len(top_5) >= 5:
             break
-    # V49.16 - TOP 5 FULL! Kalo TOP <5, isi dari BREAKOUT + BANDAR INDO + PUMP CEPET!
+    # V49.17 - TOP FILL URUT SKOR! Bukan acak!
     if len(top_5) < 5:
-        for cand in tier_breakout_s + tier_indo_s + tier_pump_s + tier_gas_s + tier_global_s:
+        fill_sorted = sorted(top_fill_pool, key=lambda y: y[0], reverse=True)
+        for _, cand in fill_sorted:
             if len(top_5) >= 5:
                 break
             try:
@@ -791,8 +812,8 @@ def scan():
                 sp = cand
             if sp not in seen:
                 seen.add(sp)
-                top_5.append(f"🏆 TOP [FILL]! | {cand.split('|',1)[1].strip() if '|' in cand else cand}")
-    msg = f"=== V49.16 - GLOBAL LEAD ANTI CRASH + TOP 5 FULL + BREAKOUT FIX + CJL BLACKLIST! {now} - {len(tickers)} KOINS ===\n"
+                top_5.append(cand)
+    msg = f"=== V49.17 - FINAL FIX! TOP SKOR + GLOBAL FILTER + 999 FILTER! {now} - {len(tickers)} KOINS ===\n"
     msg += "🏆 TOP 5 ENTRI [2 GLOBAL LEAD + 3 LAINNYA]:\n"
     msg += ("\n".join(top_5) if top_5 else "Belum ada TOP 5!") + "\n\n"
     msg += "🌍 GLOBAL LEAD PRIORITY [MAX 5 - ANTI CRASH + GAK KETINGGALAN]:\n"
@@ -801,7 +822,7 @@ def scan():
     msg += ("\n".join(tier_prepump[:5]) if tier_prepump else "Gak ada PRE-PUMP!") + "\n\n"
     msg += "👀 PUMP VERTIKAL [MAX 5]:\n"
     msg += ("\n".join(tier_vertikal[:5]) if tier_vertikal else "Gak ada PUMP VERTIKAL!") + "\n\n"
-    msg += "👀 WATCH INDO LEAD + INDO MAHAL BAWAH [MAX 5]:\n"
+    msg += "👀 WATCH INDO LEAD + INDO MAHAL BAWAH + PREM ?! [MAX 5]:\n"
     msg += ("\n".join(tier_watch[:5]) if tier_watch else "Gak ada WATCH!") + "\n\n"
     msg += "👀 WATCH PUMP LANJUTAN + TRENDING + INDO PUMP [MAX 5]:\n"
     msg += ("\n".join(tier_pump_lanjutan[:5]) if tier_pump_lanjutan else "Gak ada PUMP LANJUTAN!") + "\n\n"
@@ -827,9 +848,9 @@ def scan():
     msg += ("\n".join(tier_volglobal_s[:5]) if tier_volglobal_s else "Belum ada VOL+GLOBAL!") + "\n\n"
     msg += "🌍 TIPE 4 - GLOBAL LEAD [MAX 5]:\n"
     msg += ("\n".join(tier_lead_s[:5]) if tier_lead_s else "Belum ada GLOBAL LEAD!") + "\n\n"
-    msg += "⛔ PUMP BAHAYA [MAX 10 - DIKENDORIN + KOREKSI BARENG BUKAN BAHAYA + MICRO FILTER!]:\n"
+    msg += "⛔ PUMP BAHAYA [MAX 10 - DIKENDORIN + KOREKSI BARENG BUKAN BAHAYA + MICRO FILTER + 999 FIX!]:\n"
     msg += ("\n".join(tier_bahaya[:10]) if tier_bahaya else "Gak ada pump bahaya!") + "\n\n"
-    msg += "📌 V49.16! GLOBAL LEAD ANTI CRASH! TOP 5 FULL! BREAKOUT ENTRY = HARGA x 0,97! BREAKOUT KECIL PREM <20%! KOIN Rp<10 FILTER! CJL BLACKLIST! TIER 0 GAP 3,5%+ BAGUS! INDO MAHAL BAWAH = WATCH! PREM FIX! USD DARI USDT_IDR! PRE-PUMP = SIAP-SIAP! TOP = BELI! VERTIKAL = TUNGGU RETEST! CEK HARGA LIVE! JANGAN BELI KALO UDAH +5% DARI ENTRY! CUT 3-7%! TP1 10% TP2 25%! MANUAL! Bot tiap 5 menit!\n"
+    msg += "📌 V49.17! FINAL FIX! TOP SKOR BENER! BREAKOUT GLOBAL FILTER! MAHAL 999 FIX! TOP FILL URUT! GLOBAL LEAD ANTI CRASH! TIER 0 GAP 3,5%+ BAGUS! INDO MAHAL BAWAH = WATCH! PREM FIX! USD DARI USDT_IDR! CJL BLACKLIST! PRE-PUMP = SIAP-SIAP! TOP = BELI! VERTIKAL = TUNGGU RETEST! CEK HARGA LIVE! JANGAN BELI KALO UDAH +5% DARI ENTRY! CUT 3-7%! TP1 10% TP2 25%! MANUAL! Bot tiap 5 menit!\n"
     return msg
 if __name__ == "__main__":
     send_tele(scan())
