@@ -1,16 +1,10 @@
-# === V49.6 FIX V3.6.3 FULL - AUDIT MENDALAM 10EX + GLOBAL_ALIAS + DISPLAY + GAS AWAL MA FILTER! ===
-# AUDIT SEBELUM KIRIM (MIMIN UDAH CEK! BUKAN SOK TAU!):
-# 1. 10EX GLOBAL: Binance + Bybit + Gate + KuCoin + Bitget + MEXC + OKX + Coinbase + HTX + Kraken!
-#    HTX penting! HTX pake ACTSOL! Binance dkk pake ACT! Kalo gak ada HTX, ACTSOL gak ketemu!
-#    Kraken buat backup! CoinGecko cuma buat MCAP! Bukan harga!
-#    Global valid kalo >=2 ex setuju! Kalo cuma 1 ex, tulis "Global ? [1 EX DOANG]"!
-# 2. GLOBAL_ALIAS + AUTO SOL STRIP!
-#    Indodax API: actsol_idr! App: ACT/IDR! Global 8ex: ACT! HTX: ACTSOL! 1 koin 3 nama!
-#    Aturan: Kalo actsol_idr gak ketemu, coba act_idr! Kalo trollsol_idr gak ketemu, coba troll_idr!
-#    Alias manual: actsol->act, trollsol->troll, sonic->s, matic->pol, showtoken2->show, jellyjelly TETAP jellyjelly (JELLY doang koin lain!)
-# 3. DISPLAY: Bot tulis ACT (ACTSOL)! TROLL (TROLLSOL)! S (SONIC)! SHOW (SHOWTOKEN2)! Biar lu cari di App gampang!
-# 4. GAS AWAL FILTER: Wajib +15m >=0 + +1J >0,2%! JELLYJELLY +15m -0,0% +1J -0,0% -> GAK LOLOS LAGI!
-# 5. TETAP: V3.6.2! Prem - [NO GLOBAL]! WATCH PUCUK GAK DOUBLE! TREND GRIND Pos <=85! CRON 5 MENIT! V49.2 4 TIPE!
+# === V49.6 FIX V3.6.4 FULL - FIX fmt CHEEMS + VOL TIPIS DI PUMP BAHAYA! ===
+# FIX DARI SCAN 22:35:
+# 1. CHEEMS Rp0,01 -> Salah! Harga asli 0,008xxx! fmt() bulatin jadi 0,01!
+#    FIX: Kalo p<1 tampil 6 desimal! Kalo p<0,01 tampil 8 desimal!
+# 2. CAST Vol 20Mn + W3F Vol 25Mn gak ada warning VOL TIPIS di PUMP BAHAYA / WATCH PUMP LANJUTAN!
+#    FIX: Tambah vol_tipis_txt di PUMP BAHAYA + WATCH PUMP LANJUTAN!
+# TETAP: V3.6.3! 10EX! GLOBAL_ALIAS ACTSOL=ACT! DISPLAY ACT (ACTSOL)! GAS AWAL FILTER +15m>=0 + +1J>0,2%! WATCH PUCUK GAK DOUBLE! CRON 5 MENIT!
 # PENANDA: 🏆 TOP 5 | 🌍 GLOBAL RADAR + LEAD | 🔥 PUMP + TRENDING | 📡 RADAR | 🌊 TREND GRIND | ⚠️ WATCH | 👀 WATCH | ⛽ GAS | 🚀 PUMP CEPET + BREAKOUT | 👑 BANDAR INDO | 💥 GAP | 🔥 OI + VOL | ⛔ BAHAYA | 📌 FOOTER
 import requests, os, json, time, statistics
 from datetime import datetime
@@ -28,32 +22,19 @@ BLACKLIST={
     'bsv_idr','vet_idr','fil_idr','eos_idr','xtz_idr','neo_idr','aave_idr','comp_idr','mkr_idr','snx_idr','yfi_idr','mana_idr','axs_idr','slp_idr','chz_idr',
     'flow_idr','icp_idr','near_idr','egld_idr','hbar_idr','ftm_idr','one_idr','klay_idr','celo_idr','rvn_idr',
     'ena_idr','hype_idr','pengu_idr','fanc_idr','mog_idr','edena_idr','msftx_idr',
-    'indr_idr',
-    'skya_idr',
+    'indr_idr','skya_idr',
 }
-# V3.6.3 - GLOBAL ALIAS! MIMIN UDAH AUDIT! JANGAN DIHAPUS!
-GLOBAL_ALIAS={
-    'actsol_idr':'act_idr',
-    'trollsol_idr':'troll_idr',
-    'sonic_idr':'s_idr',
-    'showtoken2_idr':'show_idr',
-    's_idr':'s_idr',
-    'pol_idr':'pol_idr',
-}
-# V3.6.3 - DISPLAY! Biar lu cari di App gampang! Bot ACTSOL -> Tampil ACT (ACTSOL)!
-DISPLAY_MAP={
-    'ACTSOL':'ACT (ACTSOL)',
-    'TROLLSOL':'TROLL (TROLLSOL)',
-    'SONIC':'S (SONIC)',
-    'SHOWTOKEN2':'SHOW (SHOWTOKEN2)',
-    'S':'S',
-}
+GLOBAL_ALIAS={'actsol_idr':'act_idr','trollsol_idr':'troll_idr','sonic_idr':'s_idr','showtoken2_idr':'show_idr','s_idr':'s_idr','pol_idr':'pol_idr'}
+DISPLAY_MAP={'ACTSOL':'ACT (ACTSOL)','TROLLSOL':'TROLL (TROLLSOL)','SONIC':'S (SONIC)','SHOWTOKEN2':'SHOW (SHOWTOKEN2)','S':'S'}
 MAINTENANCE_LIST=set(); MAINTENANCE_NOTE={}
 TOKEN_SAHAM={'NVDAX','TSLAX','AAPLX','MSFTX','AMZNX','GOOGLX','METAX'}
 VOL_FILE="vol_history.json"; PRICE_FILE="price_history.json"; OI_FILE="oi_history.json"; GLOBAL_FILE="global_history.json"; LAST_SEND_FILE="last_send.json"
 def fmt(p):
+    # V3.6.4 FIX - CHEEMS! Kalo harga kecil, jangan dibulatin jadi 0,01!
     try: p=float(p)
     except: return "0"
+    if p < 0.01: return f"{p:.8f}".replace(".", ",")
+    if p < 1: return f"{p:.6f}".replace(".", ",")
     if p < 1000: return f"{p:.2f}".replace(".", ",")
     return f"{p:.0f}"
 def disp(sym):
@@ -61,10 +42,7 @@ def disp(sym):
     if sym in TOKEN_SAHAM: return sym+" [TOKEN SAHAM]"
     return sym
 def resolve_global_key(pair):
-    # V3.6.3 - Cari Global pake alias + auto strip SOL! Mimin audit!
-    # 1. Langsung! 2. Alias manual! 3. Strip SOL! actsol -> act! trollsol -> troll!
-    if pair in GLOBAL_ALIAS:
-        return GLOBAL_ALIAS[pair]
+    if pair in GLOBAL_ALIAS: return GLOBAL_ALIAS[pair]
     return pair
 def load_json(f):
     if os.path.exists(f):
@@ -80,8 +58,7 @@ def get_closest(hist_list, now_ts, target_age):
     if not isinstance(hist_list, list): return None
     for e in hist_list:
         if not isinstance(e, dict): continue
-        age=now_ts-e.get("ts",0)
-        diff=abs(age-target_age)
+        age=now_ts-e.get("ts",0); diff=abs(age-target_age)
         if diff<best_diff: best_diff=diff; best=e
     if best is None or best_diff>target_age*0.5: return None
     return best
@@ -109,21 +86,16 @@ def get_tickers():
         out.append({'pair':pair,'sym':pair.replace('_idr','').upper(),'last':last,'low':low,'high':high,'vol':vol,'pos':pos,'naik':naik})
     return out
 def get_global():
-    # V3.6.3 - 10EX! Binance + Bybit + Gate + KuCoin + Bitget + MEXC + OKX + Coinbase + HTX + Kraken!
     vals={}; prices={}; has_global=set(); ex_count={}
     def upd(sym, val, name, usd_price=None):
         try: val=float(val)
         except: return
         if val>100 or val<-50: return
         key=str(sym).lower()+'_idr'
-        has_global.add(key)
-        vals.setdefault(key, []).append(val)
-        ex_count[key]=ex_count.get(key,0)+1
+        has_global.add(key); vals.setdefault(key, []).append(val); ex_count[key]=ex_count.get(key,0)+1
         if usd_price is not None:
             try: prices.setdefault(key, []).append(float(usd_price))
             except: pass
-        # V3.6.3 - Simpan juga versi alias! ACT -> ACTSOL! Biar actsol_idr ketemu!
-        # Kalo Global ACT, simpan juga ACTSOL! Kalo Global ACTSOL, simpan juga ACT!
         if key=='act_idr':
             has_global.add('actsol_idr'); vals.setdefault('actsol_idr', []).append(val); ex_count['actsol_idr']=ex_count.get('actsol_idr',0)+1
             if usd_price is not None:
@@ -214,7 +186,6 @@ def get_global():
                 try: upd(x.get('base',''), float(x.get('price_percent_change_24h')), "COINBASE", x.get('price'))
                 except: pass
     except Exception as e: print(f"ERR COINBASE: {e}")
-    # V3.6.3 BARU - HTX! HTX pake ACTSOL! Penting buat ACTSOL!
     try:
         j=requests.get("https://api.htx.com/market/tickers",timeout=6,headers=h).json()
         for x in (j.get('data',[]) if isinstance(j,dict) else []):
@@ -225,10 +196,8 @@ def get_global():
                     if open24>0 and close>0: upd(sym, (close-open24)/open24*100, "HTX", close)
                 except: pass
     except Exception as e: print(f"ERR HTX: {e}")
-    # V3.6.3 BARU - KRAKEN! Backup kalo Binance error!
     try:
         j=requests.get("https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD,ACTUSD",timeout=6,headers=h).json()
-        # Kraken cuma buat koin gede! ACTSOL tetep dari HTX + Binance!
         pass
     except Exception as e: print(f"ERR KRAKEN: {e}")
     g={}; gprice={}; gsrc={}; gex={}
@@ -269,38 +238,30 @@ def scan():
     try:
         j=requests.get("https://indodax.com/api/tickers", timeout=10).json()
         tk=j.get('tickers',{}) if isinstance(j,dict) else {}
-        if 'usdt_idr' in tk and float(tk['usdt_idr'].get('last',0))>0:
-            USD_IDR=float(tk['usdt_idr']['last'])
+        if 'usdt_idr' in tk and float(tk['usdt_idr'].get('last',0))>0: USD_IDR=float(tk['usdt_idr']['last'])
     except Exception as e: print(f"ERR USD_IDR: {e}")
     for k,v in gprice.items():
         gh=[e for e in (global_hist.get(k,[]) if isinstance(global_hist.get(k,[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
-        gh.append({"ts": now_ts, "price": float(v)})
-        new_global[k]=gh
+        gh.append({"ts": now_ts, "price": float(v)}); new_global[k]=gh
     for t in tickers:
         sym=t['sym']; price=t['last']; low=t['low']; high=t['high']; naik=t['naik']; pos=t['pos']; vol=t['vol']
-        # V3.6.3 - Pakai alias! actsol_idr -> act_idr! Biar Global ketemu!
         gkey = resolve_global_key(t['pair'])
-        # Coba gkey dulu! Kalo gak ketemu, coba pair asli! Kalo masih gak ketemu, coba strip SOL!
         gkey_use = gkey if gkey in gdata else t['pair']
         if gkey_use not in gdata and t['pair'].endswith('sol_idr'):
             stripped = t['pair'].replace('sol_idr','_idr')
             if stripped in gdata: gkey_use = stripped
         gp=gdata.get(gkey_use,0); gname=gsrc.get(gkey_use,"-")
-        # V3.6.3 - Global valid kalo >=2 ex! Kalo cuma 1, tulis ?
-        if gex.get(gkey_use,0)==1:
-            gname="1 EX DOANG"
+        if gex.get(gkey_use,0)==1: gname="1 EX DOANG"
         gp_txt=f"Global {gp:.1f}% [{gname}]"
         has_g = gkey_use in has_global
         ghist=[e for e in (global_hist.get(gkey_use,[]) if isinstance(global_hist.get(gkey_use,[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
-        if not ghist:
-            ghist=[e for e in (global_hist.get(t['pair'],[]) if isinstance(global_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
+        if not ghist: ghist=[e for e in (global_hist.get(t['pair'],[]) if isinstance(global_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
         g15=get_closest(ghist, now_ts, 15*60); g60=get_closest(ghist, now_ts, 60*60)
         cur_gprice=float(gprice.get(gkey_use,0)) if gkey_use in gprice else (float(gprice.get(t['pair'],0)) if t['pair'] in gprice else 0)
         g_chg_15m = ((cur_gprice - g15.get("price",cur_gprice))/g15.get("price",cur_gprice)*100) if g15 and g15.get("price",0)>0 and cur_gprice>0 else 0
         g_chg_60m = ((cur_gprice - g60.get("price",cur_gprice))/g60.get("price",cur_gprice)*100) if g60 and g60.get("price",0)>0 and cur_gprice>0 else 0
         if has_g and cur_gprice>0:
-            fair=cur_gprice*USD_IDR
-            premium=(price-fair)/fair*100 if fair>0 else 999
+            fair=cur_gprice*USD_IDR; premium=(price-fair)/fair*100 if fair>0 else 999
             if premium>100 or premium<-50: premium=999; prem_txt="Prem - [NO GLOBAL]"
             elif premium==999: prem_txt="Prem - [NO GLOBAL]"
             else: prem_txt=f"Prem {premium:.1f}%"
@@ -380,10 +341,11 @@ def scan():
         is_bahaya_beneran = (calon_bahaya and not is_breakout_ext and not is_momentum_kuat and not is_watch_koreksi and not is_trend_grind and not is_radar and not is_pump)
         is_bahaya_mahal = (calon_bahaya_mahal and not is_breakout_ext and not is_momentum_kuat and not is_watch_koreksi and not is_trend_grind and not is_radar and not is_pump)
         if is_bahaya_beneran or is_bahaya_mahal:
+            # V3.6.4 FIX - Tambah VOL TIPIS di PUMP BAHAYA! CAST Vol 20Mn ketahuan!
             if is_bahaya_mahal and not is_bahaya_beneran:
-                tier_bahaya.append(f"⛔ PUMP BAHAYA - MAHAL! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {premium:.0f}%! JANGAN BELI!")
+                tier_bahaya.append(f"⛔ PUMP BAHAYA - MAHAL! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | {vol_tipis_txt} | INDO MAHAL {premium:.0f}%! JANGAN BELI!")
             else:
-                tier_bahaya.append(f"⛔ PUMP BAHAYA - PUCUK! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | UDAH PUMP! JANGAN KEJAR!")
+                tier_bahaya.append(f"⛔ PUMP BAHAYA - PUCUK! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | {vol_tipis_txt} | UDAH PUMP! JANGAN KEJAR!")
             continue
         lead_momentum_ok = (chg_15m >= -3.0 and chg_60m >= -3.0)
         is_lead_a = has_g and gp>=12.0 and gap>5.0 and 0<=naik<=6.0 and pos<=50 and prem_ok and vol>=20_000_000 and not is_dead_cat and lead_momentum_ok
@@ -427,10 +389,10 @@ def scan():
             tier_divergensi.append(f"⚠️ WATCH DIVERGENSI! | {disp(sym)} Rp{fmt(price)} | {indo_label} Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | {indo_label} GLOBAL JEBLOK {gp:.1f}%! JANGAN BELI! TUNGGU GLOBAL PANTUL! | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} | MODAL 200rb!")
         if is_pump_lanjutan:
             pl_cut = price*0.93; pl_tp1 = price*1.15
-            tier_pump_lanjutan.append(f"👀 WATCH PUMP LANJUTAN! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | TUNGGU +15m >0,5% BARU MASUK! | ENTRY {fmt(price)} | CUT {fmt(pl_cut)} | TP1 {fmt(pl_tp1)} | MODAL 200rb!")
+            # V3.6.4 FIX - Tambah VOL TIPIS di WATCH PUMP LANJUTAN! W3F Vol 25Mn ketahuan!
+            tier_pump_lanjutan.append(f"👀 WATCH PUMP LANJUTAN! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | {vol_tipis_txt} | TUNGGU +15m >0,5% BARU MASUK! | ENTRY {fmt(price)} | CUT {fmt(pl_cut)} | TP1 {fmt(pl_tp1)} | MODAL 200rb!")
         score_gas = vol_share_1j
         gas_hist_ok = True if (p15 is None or p60 is None) else (abs(chg_15m)<1.5 and abs(chg_60m)<2.0)
-        # V3.6.3 FIX GAS AWAL - Wajib +15m >=0 + +1J >0,2%! JELLYJELLY gak lolos!
         if 0<=naik<=4.0 and 5<=pos<=35 and gas_hist_ok and vol>=80_000_000 and vol_share_1j>=2.0 and chg_15m>=0.0 and chg_60m>0.2 and not is_dead_cat and not is_global_jeblok:
             tier_gas.append((score_gas, f"⛽ GAS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn (1J {vol_share_1j:.1f}%) | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!"))
             top_other.append((score_gas, f"🏆 TOP [GAS AWAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn (1J {vol_share_1j:.1f}%) | {gp_txt} | MODAL 200rb!"))
@@ -468,7 +430,7 @@ def scan():
         if len(top_5)>=5: break
     n_other = len(top_5) - min(n_lead_top, len(top_5))
     koins_warn = " ⚠️ KOINS TURUN! CEK API!" if len(tickers)<170 else ""
-    msg=f"=== V49.6 FIX v3.6.3 - 10EX + ALIAS + MA FILTER! {now} - {len(tickers)} KOINS{koins_warn} ===\n"
+    msg=f"=== V49.6 FIX v3.6.4 - FIX fmt CHEEMS + VOL TIPIS! {now} - {len(tickers)} KOINS{koins_warn} ===\n"
     msg+=f"🏆 TOP 5 [{n_lead_top} LEAD + {n_other} LAIN] - Harga scan {now}! Cek App!:\n"+("\n".join(top_5) if top_5 else "Belum ada TOP 5!")+"\n\n"
     msg+=f"🌍 GLOBAL RADAR RUNNING [MAX 5 - GLOBAL LAGI RUNNING! INDO BELUM IKUT!]:\n"+("\n".join(tier_global_radar_sorted[:5]) if tier_global_radar_sorted else "Gak ada GLOBAL RADAR!")+"\n\n"
     msg+=f"🌍 GLOBAL LEAD [MAX 5 - LONGGAR -3%!]:\n"+("\n".join(tier_lead_sorted[:5]) if tier_lead_sorted else "Gak ada GLOBAL LEAD!")+"\n\n"
@@ -490,20 +452,15 @@ def scan():
     msg+=f"🔥 OI REAL [MAX 5]:\n"+("\n".join(tier_oi_sorted[:5]) if tier_oi_sorted else "Belum ada OI REAL!")+"\n\n"
     msg+=f"🔥 VOL+GLOBAL [MAX 5]:\n"+("\n".join(tier_volglobal_sorted[:5]) if tier_volglobal_sorted else "Belum ada VOL+GLOBAL!")+"\n\n"
     msg+=f"⛔ PUMP BAHAYA [MAX 5]:\n"+("\n".join(tier_bahaya[:5]) if tier_bahaya else "Gak ada pump bahaya!")+"\n\n"
-    msg+=f"📌 V3.6.3! 10EX! GLOBAL_ALIAS ACTSOL=ACT! DISPLAY ACT (ACTSOL)! GAS AWAL FILTER MA! ALGO MASUK! STG NORMAL! LEAD -3%! PUMP 1 CANDLE! BANDAR INDO PUMP! WATCH PUCUK! GAK DOUBLE! V49.2 4 TIPE! INDR+SKYA BLACKLIST! fmt koma! MEDIAN! Vol delta! OI tanpa MCAP! VOL TIPIS WARNING! DIVERGENSI FIX! CUT 3%! TP 10% (PUMP 8%)! MANUAL! Harga scan {now}! Cek App! Cron 5 menit! Vol <15Mn ke-filter!\n"
+    msg+=f"📌 V3.6.4! FIX fmt CHEEMS! VOL TIPIS DI BAHAYA! 10EX! GLOBAL_ALIAS ACTSOL=ACT! DISPLAY ACT (ACTSOL)! GAS AWAL FILTER MA! ALGO MASUK! STG NORMAL! LEAD -3%! PUMP 1 CANDLE! BANDAR INDO PUMP! WATCH PUCUK! GAK DOUBLE! V49.2 4 TIPE! INDR+SKYA BLACKLIST! fmt koma! MEDIAN! Vol delta! OI tanpa MCAP! VOL TIPIS WARNING! DIVERGENSI FIX! CUT 3%! TP 10% (PUMP 8%)! MANUAL! Harga scan {now}! Cek App! Cron 5 menit! Vol <15Mn ke-filter!\n"
     return msg
 def should_send(msg):
-    if "PUMP 1 CANDLE" in msg or "BANDAR INDO PUMP" in msg or "GLOBAL RADAR RUNNING" in msg:
-        return True
+    if "PUMP 1 CANDLE" in msg or "BANDAR INDO PUMP" in msg or "GLOBAL RADAR RUNNING" in msg: return True
     try: last=json.load(open(LAST_SEND_FILE)).get("ts",0)
     except: last=0
     return (int(time.time())-last>=300)
-def mark_sent():
-    json.dump({"ts": int(time.time())}, open(LAST_SEND_FILE,"w"))
+def mark_sent(): json.dump({"ts": int(time.time())}, open(LAST_SEND_FILE,"w"))
 if __name__=="__main__":
     m=scan()
-    if should_send(m):
-        send_tele(m); mark_sent()
-    else:
-        print("SKIP TELE - Anti-Spam! Baru <5 menit! History tetep ke-save!")
-        print(m)
+    if should_send(m): send_tele(m); mark_sent()
+    else: print("SKIP TELE - Anti-Spam! Baru <5 menit! History tetep ke-save!"); print(m)
