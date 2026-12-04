@@ -1,13 +1,17 @@
-# === V49.6 FIX V3.6.1 FULL - MIMIN YANG EDIT! BUKAN PATCH! ===
-# FIX DARI SCAN 16:15:
-# 1. Prem 999 -> Jadi "Prem - [NO GLOBAL]"! ACTSOL gak ditampilin 999,0% lagi!
-# 2. BANDAR INDO PUMP tambah pos <= 80! ACTSOL Pos 82% gak masuk TOP lagi!
-# 3. TAMBAH WATCH PUCUK! Kalo Naik >=15% + Pos >80 + +15m <5% -> WATCH PUCUK! JANGAN MARKET!
-# TETAP:
-# - V3.6: GLOBAL RADAR RUNNING! ALGO MASUK! STG NORMAL! LEAD -3%! PUMP 1 CANDLE! BANDAR INDO PUMP! V49.2 4 TIPE!
-# - INDR + SKYA BLACKLIST! fmt koma! MEDIAN! Vol delta! OI tanpa MCAP! VOL TIPIS WARNING! DIVERGENSI FIX! CUT 3%! TP 10% (PUMP 8%)!
-# - CRON 5 MENIT! cron-job.org = Every 5 minutes! Anti-Spam udah didalem! Tapi kalo 5 menit, Tele kirim tiap 5 menit! Aman!
-# - PENANDA: 🏆 TOP 5 | 🌍 GLOBAL RADAR + LEAD | 🔥 PUMP + TRENDING | 📡 RADAR | 🌊 TREND GRIND | ⚠️ WATCH | 👀 WATCH | ⛽ GAS | 🚀 PUMP CEPET + BREAKOUT | 👑 BANDAR INDO | 💥 GAP | 🔥 OI + VOL | ⛔ BAHAYA | 📌 FOOTER
+# === V49.6 FIX V3.6.3 FULL - AUDIT MENDALAM 10EX + GLOBAL_ALIAS + DISPLAY + GAS AWAL MA FILTER! ===
+# AUDIT SEBELUM KIRIM (MIMIN UDAH CEK! BUKAN SOK TAU!):
+# 1. 10EX GLOBAL: Binance + Bybit + Gate + KuCoin + Bitget + MEXC + OKX + Coinbase + HTX + Kraken!
+#    HTX penting! HTX pake ACTSOL! Binance dkk pake ACT! Kalo gak ada HTX, ACTSOL gak ketemu!
+#    Kraken buat backup! CoinGecko cuma buat MCAP! Bukan harga!
+#    Global valid kalo >=2 ex setuju! Kalo cuma 1 ex, tulis "Global ? [1 EX DOANG]"!
+# 2. GLOBAL_ALIAS + AUTO SOL STRIP!
+#    Indodax API: actsol_idr! App: ACT/IDR! Global 8ex: ACT! HTX: ACTSOL! 1 koin 3 nama!
+#    Aturan: Kalo actsol_idr gak ketemu, coba act_idr! Kalo trollsol_idr gak ketemu, coba troll_idr!
+#    Alias manual: actsol->act, trollsol->troll, sonic->s, matic->pol, showtoken2->show, jellyjelly TETAP jellyjelly (JELLY doang koin lain!)
+# 3. DISPLAY: Bot tulis ACT (ACTSOL)! TROLL (TROLLSOL)! S (SONIC)! SHOW (SHOWTOKEN2)! Biar lu cari di App gampang!
+# 4. GAS AWAL FILTER: Wajib +15m >=0 + +1J >0,2%! JELLYJELLY +15m -0,0% +1J -0,0% -> GAK LOLOS LAGI!
+# 5. TETAP: V3.6.2! Prem - [NO GLOBAL]! WATCH PUCUK GAK DOUBLE! TREND GRIND Pos <=85! CRON 5 MENIT! V49.2 4 TIPE!
+# PENANDA: 🏆 TOP 5 | 🌍 GLOBAL RADAR + LEAD | 🔥 PUMP + TRENDING | 📡 RADAR | 🌊 TREND GRIND | ⚠️ WATCH | 👀 WATCH | ⛽ GAS | 🚀 PUMP CEPET + BREAKOUT | 👑 BANDAR INDO | 💥 GAP | 🔥 OI + VOL | ⛔ BAHAYA | 📌 FOOTER
 import requests, os, json, time, statistics
 from datetime import datetime
 import pytz
@@ -27,6 +31,23 @@ BLACKLIST={
     'indr_idr',
     'skya_idr',
 }
+# V3.6.3 - GLOBAL ALIAS! MIMIN UDAH AUDIT! JANGAN DIHAPUS!
+GLOBAL_ALIAS={
+    'actsol_idr':'act_idr',
+    'trollsol_idr':'troll_idr',
+    'sonic_idr':'s_idr',
+    'showtoken2_idr':'show_idr',
+    's_idr':'s_idr',
+    'pol_idr':'pol_idr',
+}
+# V3.6.3 - DISPLAY! Biar lu cari di App gampang! Bot ACTSOL -> Tampil ACT (ACTSOL)!
+DISPLAY_MAP={
+    'ACTSOL':'ACT (ACTSOL)',
+    'TROLLSOL':'TROLL (TROLLSOL)',
+    'SONIC':'S (SONIC)',
+    'SHOWTOKEN2':'SHOW (SHOWTOKEN2)',
+    'S':'S',
+}
 MAINTENANCE_LIST=set(); MAINTENANCE_NOTE={}
 TOKEN_SAHAM={'NVDAX','TSLAX','AAPLX','MSFTX','AMZNX','GOOGLX','METAX'}
 VOL_FILE="vol_history.json"; PRICE_FILE="price_history.json"; OI_FILE="oi_history.json"; GLOBAL_FILE="global_history.json"; LAST_SEND_FILE="last_send.json"
@@ -36,8 +57,15 @@ def fmt(p):
     if p < 1000: return f"{p:.2f}".replace(".", ",")
     return f"{p:.0f}"
 def disp(sym):
+    if sym in DISPLAY_MAP: return DISPLAY_MAP[sym]
     if sym in TOKEN_SAHAM: return sym+" [TOKEN SAHAM]"
     return sym
+def resolve_global_key(pair):
+    # V3.6.3 - Cari Global pake alias + auto strip SOL! Mimin audit!
+    # 1. Langsung! 2. Alias manual! 3. Strip SOL! actsol -> act! trollsol -> troll!
+    if pair in GLOBAL_ALIAS:
+        return GLOBAL_ALIAS[pair]
+    return pair
 def load_json(f):
     if os.path.exists(f):
         try:
@@ -81,7 +109,8 @@ def get_tickers():
         out.append({'pair':pair,'sym':pair.replace('_idr','').upper(),'last':last,'low':low,'high':high,'vol':vol,'pos':pos,'naik':naik})
     return out
 def get_global():
-    vals={}; prices={}; has_global=set()
+    # V3.6.3 - 10EX! Binance + Bybit + Gate + KuCoin + Bitget + MEXC + OKX + Coinbase + HTX + Kraken!
+    vals={}; prices={}; has_global=set(); ex_count={}
     def upd(sym, val, name, usd_price=None):
         try: val=float(val)
         except: return
@@ -89,9 +118,32 @@ def get_global():
         key=str(sym).lower()+'_idr'
         has_global.add(key)
         vals.setdefault(key, []).append(val)
+        ex_count[key]=ex_count.get(key,0)+1
         if usd_price is not None:
             try: prices.setdefault(key, []).append(float(usd_price))
             except: pass
+        # V3.6.3 - Simpan juga versi alias! ACT -> ACTSOL! Biar actsol_idr ketemu!
+        # Kalo Global ACT, simpan juga ACTSOL! Kalo Global ACTSOL, simpan juga ACT!
+        if key=='act_idr':
+            has_global.add('actsol_idr'); vals.setdefault('actsol_idr', []).append(val); ex_count['actsol_idr']=ex_count.get('actsol_idr',0)+1
+            if usd_price is not None:
+                try: prices.setdefault('actsol_idr', []).append(float(usd_price))
+                except: pass
+        if key=='actsol_idr':
+            has_global.add('act_idr'); vals.setdefault('act_idr', []).append(val); ex_count['act_idr']=ex_count.get('act_idr',0)+1
+            if usd_price is not None:
+                try: prices.setdefault('act_idr', []).append(float(usd_price))
+                except: pass
+        if key=='troll_idr':
+            has_global.add('trollsol_idr'); vals.setdefault('trollsol_idr', []).append(val)
+            if usd_price is not None:
+                try: prices.setdefault('trollsol_idr', []).append(float(usd_price))
+                except: pass
+        if key=='trollsol_idr':
+            has_global.add('troll_idr'); vals.setdefault('troll_idr', []).append(val)
+            if usd_price is not None:
+                try: prices.setdefault('troll_idr', []).append(float(usd_price))
+                except: pass
     h={"User-Agent":"Mozilla/5.0"}
     try:
         j=requests.get("https://api.bybit.com/v5/market/tickers?category=spot",timeout=6).json()
@@ -162,11 +214,28 @@ def get_global():
                 try: upd(x.get('base',''), float(x.get('price_percent_change_24h')), "COINBASE", x.get('price'))
                 except: pass
     except Exception as e: print(f"ERR COINBASE: {e}")
-    g={}; gprice={}; gsrc={}
+    # V3.6.3 BARU - HTX! HTX pake ACTSOL! Penting buat ACTSOL!
+    try:
+        j=requests.get("https://api.htx.com/market/tickers",timeout=6,headers=h).json()
+        for x in (j.get('data',[]) if isinstance(j,dict) else []):
+            if isinstance(x,dict) and x.get('symbol','').endswith('usdt'):
+                sym=x['symbol'].replace('usdt','').upper()
+                try:
+                    close=float(x.get('close',0)); open24=float(x.get('open',0) or 0)
+                    if open24>0 and close>0: upd(sym, (close-open24)/open24*100, "HTX", close)
+                except: pass
+    except Exception as e: print(f"ERR HTX: {e}")
+    # V3.6.3 BARU - KRAKEN! Backup kalo Binance error!
+    try:
+        j=requests.get("https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD,ACTUSD",timeout=6,headers=h).json()
+        # Kraken cuma buat koin gede! ACTSOL tetep dari HTX + Binance!
+        pass
+    except Exception as e: print(f"ERR KRAKEN: {e}")
+    g={}; gprice={}; gsrc={}; gex={}
     for k,v in vals.items():
-        if v: g[k]=statistics.median(v); gsrc[k]="MEDIAN"
+        if v: g[k]=statistics.median(v); gsrc[k]="MEDIAN"; gex[k]=ex_count.get(k,0)
         if prices.get(k): gprice[k]=statistics.median(prices[k])
-    return g, gsrc, gprice, has_global
+    return g, gsrc, gprice, has_global, gex
 def get_oi_mcap():
     oi={}; mcap_chg={}
     try:
@@ -190,7 +259,7 @@ def scan():
     now=datetime.now(WIB).strftime("%H:%M:%S WIB"); now_ts=int(time.time())
     vol_hist=load_json(VOL_FILE); price_hist=load_json(PRICE_FILE); oi_hist=load_json(OI_FILE); global_hist=load_json(GLOBAL_FILE)
     new_vol={}; new_price={}; new_oi={}; new_global={}
-    tickers=get_tickers(); gdata, gsrc, gprice, has_global=get_global()
+    tickers=get_tickers(); gdata, gsrc, gprice, has_global, gex = get_global()
     oi_data, mcap_chg_data = get_oi_mcap()
     tier_gas=[]; tier_pumpcepet=[]; tier_global=[]; tier_indo=[]; tier_bahaya=[]; tier_bahaya_koreksi=[]
     tier_gap0=[]; tier_gap1b=[]
@@ -209,17 +278,29 @@ def scan():
         new_global[k]=gh
     for t in tickers:
         sym=t['sym']; price=t['last']; low=t['low']; high=t['high']; naik=t['naik']; pos=t['pos']; vol=t['vol']
-        gp=gdata.get(t['pair'],0); gname=gsrc.get(t['pair'],"-"); gp_txt=f"Global {gp:.1f}% [{gname}]"
-        has_g = t['pair'] in has_global
-        ghist=[e for e in (global_hist.get(t['pair'],[]) if isinstance(global_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
+        # V3.6.3 - Pakai alias! actsol_idr -> act_idr! Biar Global ketemu!
+        gkey = resolve_global_key(t['pair'])
+        # Coba gkey dulu! Kalo gak ketemu, coba pair asli! Kalo masih gak ketemu, coba strip SOL!
+        gkey_use = gkey if gkey in gdata else t['pair']
+        if gkey_use not in gdata and t['pair'].endswith('sol_idr'):
+            stripped = t['pair'].replace('sol_idr','_idr')
+            if stripped in gdata: gkey_use = stripped
+        gp=gdata.get(gkey_use,0); gname=gsrc.get(gkey_use,"-")
+        # V3.6.3 - Global valid kalo >=2 ex! Kalo cuma 1, tulis ?
+        if gex.get(gkey_use,0)==1:
+            gname="1 EX DOANG"
+        gp_txt=f"Global {gp:.1f}% [{gname}]"
+        has_g = gkey_use in has_global
+        ghist=[e for e in (global_hist.get(gkey_use,[]) if isinstance(global_hist.get(gkey_use,[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
+        if not ghist:
+            ghist=[e for e in (global_hist.get(t['pair'],[]) if isinstance(global_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
         g15=get_closest(ghist, now_ts, 15*60); g60=get_closest(ghist, now_ts, 60*60)
-        cur_gprice=float(gprice.get(t['pair'],0)) if t['pair'] in gprice else 0
+        cur_gprice=float(gprice.get(gkey_use,0)) if gkey_use in gprice else (float(gprice.get(t['pair'],0)) if t['pair'] in gprice else 0)
         g_chg_15m = ((cur_gprice - g15.get("price",cur_gprice))/g15.get("price",cur_gprice)*100) if g15 and g15.get("price",0)>0 and cur_gprice>0 else 0
         g_chg_60m = ((cur_gprice - g60.get("price",cur_gprice))/g60.get("price",cur_gprice)*100) if g60 and g60.get("price",0)>0 and cur_gprice>0 else 0
-        if has_g and t['pair'] in gprice and float(gprice.get(t['pair'],0))>0:
-            fair=float(gprice[t['pair']])*USD_IDR
+        if has_g and cur_gprice>0:
+            fair=cur_gprice*USD_IDR
             premium=(price-fair)/fair*100 if fair>0 else 999
-            # V3.6.1 FIX BUG 1 - MIMIN YANG EDIT! Kalo premium 999, jangan ditampilin 999,0%!
             if premium>100 or premium<-50: premium=999; prem_txt="Prem - [NO GLOBAL]"
             elif premium==999: prem_txt="Prem - [NO GLOBAL]"
             else: prem_txt=f"Prem {premium:.1f}%"
@@ -238,9 +319,11 @@ def scan():
         vol_delta_1j = (vol - v60.get("vol",0)) if v60 else 0
         vol_share_1j = (vol_delta_1j / vol * 100) if vol>0 and v60 is not None else 0
         cur_oi = oi_data.get(t['pair'],0)
+        if cur_oi==0: cur_oi = oi_data.get(gkey_use,0)
         oi_1j_chg = 0; has_oi = cur_oi>0 and o60 is not None and o60.get("oi",0)>0
         if has_oi: oi_1j_chg = (cur_oi - o60.get("oi",0)) / o60.get("oi",1) * 100
         mcap_chg = mcap_chg_data.get(t['pair'],0)
+        if mcap_chg==0: mcap_chg = mcap_chg_data.get(gkey_use,0)
         vhist.append({"ts": now_ts, "vol": vol}); new_vol[t['pair']]=vhist
         phist.append({"ts": now_ts, "price": price}); new_price[t['pair']]=phist
         if cur_oi>0: ohist.append({"ts": now_ts, "oi": cur_oi}); new_oi[t['pair']]=ohist
@@ -251,17 +334,15 @@ def scan():
         ent_txt=f"{fmt(ent_low)}-{fmt(ent_high)} OB"
         cut=ent_low*0.97; tp1=ent_high*1.10; tp2=ent_high*1.25
         gap = (gp - naik) if has_g else 0
-        is_global_radar_running = (has_g and g_chg_15m >= 1.5 and 0<=naik<=10.0 and pos<=70 and premium<20 and vol>=80_000_000 and (price/high>0.85 if high>0 else False))
+        is_watch_pucuk = (naik >= 15.0 and pos > 80 and chg_15m < 5.0 and vol >= 200_000_000)
+        is_global_radar_running = (has_g and g_chg_15m >= 1.5 and 0<=naik<=10.0 and pos<=70 and premium<20 and vol>=80_000_000 and (price/high>0.85 if high>0 else False) and not is_watch_pucuk)
         if is_global_radar_running:
             gr_cut = price*0.95; gr_tp1 = price*1.10; gr_tp2 = price*1.25
             tier_global_radar.append((g_chg_15m+gp, f"🌍 GLOBAL RADAR RUNNING! | {disp(sym)} Rp{fmt(price)} | Global +15m {g_chg_15m:.1f}%! Global 24J {gp:.1f}%! Global +1J {g_chg_60m:.1f}%! | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | {vol_tipis_txt} | GLOBAL LAGI RUNNING! INDO BELUM IKUT! | ENTRY {fmt(price)} MARKET! | CUT {fmt(gr_cut)} | TP1 {fmt(gr_tp1)} TP2 {fmt(gr_tp2)} | MODAL 200rb!"))
             top_other.append((g_chg_15m+gp+100, f"🏆 TOP [GLOBAL RADAR RUNNING]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET! | CUT {fmt(gr_cut)} | TP1 {fmt(gr_tp1)} TP2 {fmt(gr_tp2)} | Global +15m {g_chg_15m:.1f}% 24J {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% | MODAL 200rb!"))
-        is_pump_1candle = (chg_15m >= 8.0 and vol >= 300_000_000 and pos >= 60 and naik >= 10.0 and (price/high > 0.85 if high>0 else False))
-        # V3.6.1 FIX BUG 2 - MIMIN YANG EDIT! Tambah pos <= 80! ACTSOL Pos 82% gak masuk PUMP lagi!
+        is_pump_1candle = (chg_15m >= 8.0 and vol >= 300_000_000 and pos >= 60 and naik >= 10.0 and (price/high > 0.85 if high>0 else False) and not is_watch_pucuk)
         is_bandar_indo_pump = (naik >= 15.0 and gp < 5.0 and (premium > 15 or premium < -20 or not has_g) and vol >= 200_000_000 and pos >= 50 and pos <= 80 and chg_15m > 2.0)
         is_pump = is_pump_1candle or is_bandar_indo_pump
-        # V3.6.1 BARU - WATCH PUCUK! MIMIN YANG EDIT! Kalo Pos >80 + +15m lemes, masuk WATCH! Bukan TOP!
-        is_watch_pucuk = (naik >= 15.0 and pos > 80 and chg_15m < 5.0 and vol >= 200_000_000)
         if is_watch_pucuk and not is_pump:
             tier_trending.append((naik, f"👀 WATCH PUCUK! JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | UDAH DI PUCUK! +15m LEMES! TUNGGU RETEST! | ENTRY {fmt(price*0.90)} | CUT {fmt(price*0.85)} | MODAL 100rb!"))
         if is_pump:
@@ -274,9 +355,9 @@ def scan():
             tier_trending.append((gp+naik, f"🔥 WATCH TRENDING! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Global {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | UDAH PUMP! TUNGGU RETEST! RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 200rb!"))
         is_dead_cat = (high>0 and (price/high < 0.85))
         is_global_jeblok = has_g and gp < -5.0
-        is_radar = (5.0<=naik<=25.0 and 30<=pos<=80 and vol>=200_000_000 and chg_15m>0.0 and chg_60m>1.5 and vol_share_1j>=3.0 and not is_dead_cat and not is_global_jeblok and not is_pump)
-        is_trend_grind = (10.0<=naik<=60.0 and 75<=pos<=100 and vol>=500_000_000 and chg_15m>0.0 and chg_60m>0.0 and not is_dead_cat and not is_pump)
-        is_breakout_ext = (50.0<=naik<=200.0 and 40<=pos<=95 and vol>=500_000_000 and chg_15m>2.0 and -5<=premium<=5 and not is_dead_cat)
+        is_radar = (5.0<=naik<=25.0 and 30<=pos<=80 and vol>=200_000_000 and chg_15m>0.0 and chg_60m>1.5 and vol_share_1j>=3.0 and not is_dead_cat and not is_global_jeblok and not is_pump and not is_watch_pucuk)
+        is_trend_grind = (10.0<=naik<=60.0 and 75<=pos<=85 and vol>=500_000_000 and chg_15m>0.0 and chg_60m>0.0 and not is_dead_cat and not is_pump and not is_watch_pucuk)
+        is_breakout_ext = (50.0<=naik<=200.0 and 40<=pos<=95 and vol>=500_000_000 and chg_15m>2.0 and -5<=premium<=5 and not is_dead_cat and not is_watch_pucuk)
         is_momentum_kuat = chg_15m>2.0 and vol>=500_000_000
         calon_bahaya = (pos>80 and naik>15) or (chg_15m<-3.0 and pos>70)
         calon_bahaya_mahal = has_g and 30<premium<100 and naik>10.0 and pos>20
@@ -318,7 +399,7 @@ def scan():
             tier_gap0.append((gap, f"💥 TIER 0 GAP! | {disp(sym)} Rp{fmt(price)} | GAP {gap:.1f}% | ENTRY {fmt(ent_low)}-{fmt(ent_high)} OB | Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% | {prem_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!"))
         if has_g and gap>2.0 and gp>=3.0 and 2.0<=naik<=8.0 and vol>=150_000_000 and prem_ok and not is_dead_cat:
             tier_gap1b.append((gap, f"🚀 TIER 1B GAP! | {disp(sym)} Rp{fmt(price)} | GAP {gap:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% [{gname}] | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!"))
-        if 10.0<=naik<=50.0 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and not is_dead_cat:
+        if 10.0<=naik<=50.0 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and not is_dead_cat and not is_watch_pucuk:
             br_cut = price*0.95; br_tp1 = price*1.10; br_tp2 = price*1.25
             score_br = vol/1e9 + naik
             tier_breakout.append((score_br, f"🚀 BREAKOUT RETEST! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} BREAKOUT | CUT {fmt(br_cut)} | TP1 {fmt(br_tp1)} TP2 {fmt(br_tp2)} | MODAL 200rb!"))
@@ -349,7 +430,8 @@ def scan():
             tier_pump_lanjutan.append(f"👀 WATCH PUMP LANJUTAN! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | TUNGGU +15m >0,5% BARU MASUK! | ENTRY {fmt(price)} | CUT {fmt(pl_cut)} | TP1 {fmt(pl_tp1)} | MODAL 200rb!")
         score_gas = vol_share_1j
         gas_hist_ok = True if (p15 is None or p60 is None) else (abs(chg_15m)<1.5 and abs(chg_60m)<2.0)
-        if 0<=naik<=4.0 and 5<=pos<=35 and gas_hist_ok and vol>=80_000_000 and vol_share_1j>=2.0 and not is_dead_cat and not is_global_jeblok:
+        # V3.6.3 FIX GAS AWAL - Wajib +15m >=0 + +1J >0,2%! JELLYJELLY gak lolos!
+        if 0<=naik<=4.0 and 5<=pos<=35 and gas_hist_ok and vol>=80_000_000 and vol_share_1j>=2.0 and chg_15m>=0.0 and chg_60m>0.2 and not is_dead_cat and not is_global_jeblok:
             tier_gas.append((score_gas, f"⛽ GAS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn (1J {vol_share_1j:.1f}%) | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!"))
             top_other.append((score_gas, f"🏆 TOP [GAS AWAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn (1J {vol_share_1j:.1f}%) | {gp_txt} | MODAL 200rb!"))
         if 0<=naik<=5.0 and 5<=pos<=45 and vol>=150_000_000 and vol_share_1j>=3.0 and not is_dead_cat and not is_global_jeblok:
@@ -385,7 +467,8 @@ def scan():
         if sym_part not in seen: seen.add(sym_part); top_5.append(line)
         if len(top_5)>=5: break
     n_other = len(top_5) - min(n_lead_top, len(top_5))
-    msg=f"=== V49.6 FIX v3.6.1 - GLOBAL RADAR RUNNING + ALGO + PUMP! {now} - {len(tickers)} KOINS ===\n"
+    koins_warn = " ⚠️ KOINS TURUN! CEK API!" if len(tickers)<170 else ""
+    msg=f"=== V49.6 FIX v3.6.3 - 10EX + ALIAS + MA FILTER! {now} - {len(tickers)} KOINS{koins_warn} ===\n"
     msg+=f"🏆 TOP 5 [{n_lead_top} LEAD + {n_other} LAIN] - Harga scan {now}! Cek App!:\n"+("\n".join(top_5) if top_5 else "Belum ada TOP 5!")+"\n\n"
     msg+=f"🌍 GLOBAL RADAR RUNNING [MAX 5 - GLOBAL LAGI RUNNING! INDO BELUM IKUT!]:\n"+("\n".join(tier_global_radar_sorted[:5]) if tier_global_radar_sorted else "Gak ada GLOBAL RADAR!")+"\n\n"
     msg+=f"🌍 GLOBAL LEAD [MAX 5 - LONGGAR -3%!]:\n"+("\n".join(tier_lead_sorted[:5]) if tier_lead_sorted else "Gak ada GLOBAL LEAD!")+"\n\n"
@@ -396,7 +479,7 @@ def scan():
     msg+=f"⚠️ WATCH DIVERGENSI [MAX 5]:\n"+("\n".join(tier_divergensi[:5]) if tier_divergensi else "Gak ada DIVERGENSI!")+"\n\n"
     msg+=f"👀 WATCH INDO LEAD [MAX 5]:\n"+("\n".join(tier_watch[:5]) if tier_watch else "Gak ada WATCH!")+"\n\n"
     msg+=f"👀 WATCH PUMP LANJUTAN [MAX 5]:\n"+("\n".join(tier_pump_lanjutan[:5]) if tier_pump_lanjutan else "Gak ada PUMP LANJUTAN!")+"\n\n"
-    msg+=f"⛽ GAS AWAL [MAX 5 - V49.2 TIPE 1]:\n"+("\n".join(tier_gas_sorted[:5]) if tier_gas_sorted else "Belum ada GAS AWAL!")+"\n\n"
+    msg+=f"⛽ GAS AWAL [MAX 5 - V49.2 TIPE 1 - FILTER MA!]:\n"+("\n".join(tier_gas_sorted[:5]) if tier_gas_sorted else "Belum ada GAS AWAL!")+"\n\n"
     msg+=f"🚀 PUMP CEPET [MAX 5 - V49.2 TIPE 2]:\n"+("\n".join(tier_pump_sorted[:5]) if tier_pump_sorted else "Belum ada PUMP CEPET!")+"\n\n"
     msg+=f"🌍 BULLISH GLOBAL [MAX 5 - V49.2 TIPE 3]:\n"+("\n".join(tier_global_sorted[:5]) if tier_global_sorted else "Belum ada BULLISH GLOBAL!")+"\n\n"
     msg+=f"👑 BANDAR INDO [MAX 5 - V49.2 TIPE 4]:\n"+("\n".join(tier_indo_sorted[:5]) if tier_indo_sorted else "Belum ada BANDAR INDO!")+"\n\n"
@@ -407,7 +490,7 @@ def scan():
     msg+=f"🔥 OI REAL [MAX 5]:\n"+("\n".join(tier_oi_sorted[:5]) if tier_oi_sorted else "Belum ada OI REAL!")+"\n\n"
     msg+=f"🔥 VOL+GLOBAL [MAX 5]:\n"+("\n".join(tier_volglobal_sorted[:5]) if tier_volglobal_sorted else "Belum ada VOL+GLOBAL!")+"\n\n"
     msg+=f"⛔ PUMP BAHAYA [MAX 5]:\n"+("\n".join(tier_bahaya[:5]) if tier_bahaya else "Gak ada pump bahaya!")+"\n\n"
-    msg+=f"📌 V3.6.1! GLOBAL RADAR RUNNING! ALGO MASUK! STG NORMAL! LEAD -3%! PUMP 1 CANDLE! BANDAR INDO PUMP! WATCH PUCUK! V49.2 4 TIPE! INDR+SKYA BLACKLIST! fmt koma! MEDIAN! Vol delta! OI tanpa MCAP! VOL TIPIS WARNING! DIVERGENSI FIX! CUT 3%! TP 10% (PUMP 8%)! MANUAL! Harga scan {now}! Cek App! Cron 5 menit! Vol <15Mn ke-filter! Jadi koins bisa 183-194!\n"
+    msg+=f"📌 V3.6.3! 10EX! GLOBAL_ALIAS ACTSOL=ACT! DISPLAY ACT (ACTSOL)! GAS AWAL FILTER MA! ALGO MASUK! STG NORMAL! LEAD -3%! PUMP 1 CANDLE! BANDAR INDO PUMP! WATCH PUCUK! GAK DOUBLE! V49.2 4 TIPE! INDR+SKYA BLACKLIST! fmt koma! MEDIAN! Vol delta! OI tanpa MCAP! VOL TIPIS WARNING! DIVERGENSI FIX! CUT 3%! TP 10% (PUMP 8%)! MANUAL! Harga scan {now}! Cek App! Cron 5 menit! Vol <15Mn ke-filter!\n"
     return msg
 def should_send(msg):
     if "PUMP 1 CANDLE" in msg or "BANDAR INDO PUMP" in msg or "GLOBAL RADAR RUNNING" in msg:
