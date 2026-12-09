@@ -1,10 +1,13 @@
-# === V49.8 FIX V3.7.3 FULL - BASE V3.7.2 + FIX DUPLIKAT PUCUK/BAHAYA + PUMP EXPLOSIVE! ===
-# BASE: V3.7.2 - BASE V3.6.9 PUNYA LU! UDAH JALAN! TELE SPLIT PART 1/2 UDAH MASUK!
-# FIX V3.7.3 - CUMA 2 TEMPAT! SISANYA 100% SAMA!
-# 1. DUPLIKAT: DFG + EDEN muncul di PUCUK + BAHAYA! Fix: is_bahaya_beneran + is_bahaya_mahal tambah `and not is_watch_pucuk and not is_pump_explosive`! Hasil: DFG cuma PUCUK!
-# 2. PUMP EXPLOSIVE: NEWT + BANANAS31 kelewat karena is_pump_1candle butuh Vol>=300Mn! NEWT Vol 115Mn! Fix: Tambah tier PUMP EXPLOSIVE baru! Rumus: +15m>=10% + Naik>=50% + Vol>=100Mn + Pos>=70%! Cuma WATCH! Bukan suruh beli! Jangan kejar!
-# TETAP 100%: BLACKLIST xxx_idr PUNYA LU! MARSCOIN GAK DI BLACKLIST! GLOBAL 10EX MEDIAN! JELLYJELLY ALIAS! CATCH-ALL! RADAR 2 LAPIS! PEPE DIBUKA! TOP MERAMBAT NO.1! AVA NO GLOBAL! TELE SPLIT! fmt CHEEMS!
-# PENANDA: 🏆 TOP 5! | 🐢 MERAMBAT | ⛽ GAS | 📡 RADAR CLASSIC + CEPET! | ⚠️ WATCH TELAT | 🔥 WATCH NAIK TERUS + PUMP EXPLOSIVE! | 🌊 GRIND | 🚀 BREAKOUT | 🔥 PUMP | 👀 PUCUK | 🌍 LEAD | 👑 BANDAR INDO | 💥 GAP | 🔥 OI | ⛔ BAHAYA | 📌 FOOTER
+# === V50.0 FIX V3.7.5 FULL - BASE V3.7.4 + PRE-RUN RADAR STAGE -1 GENERIC! ===
+# BASE: V3.7.4 - UDAH JALAN! TELE SPLIT! FIX TOP PEPE! FIX FF BREAKOUT!
+# FIX V3.7.5 - CUMA TAMBAH 1 TIER PRE-RUN! SISANYA 100% SAMA!
+# PRE-RUN: STAGE -1! SEBELUM MERAMBAT! 2 JALUR GENERIC! GAK ADA NAMA KOIN! GAK ADA LOGO!
+# - Jalur A NAIK: +5m 0,3-2,5% +15m 0,5-4,0% + Naik 0-12% + Pos 15-75 + Vol>=30Mn + Vol Surge 5m + Harga/Low<1,12 + Price/High>0,90!
+# - Jalur B AKUMULASI (VIRTUALS): +5m 0,0-0,3% +15m 0,0-0,5% + Naik 0-12% + Pos 5-75 + Vol>=30Mn + Vol 5m>=2Mn + Vol 1J>=50% + Harga/Low<1,08 + Price/High>0,80!
+# - Anti-duplikat: not pucuk + not explosive + not merambat + not radar_classic + not radar_cepet + not global jeblok!
+# - Anti-spam: PRE-RUN GAK masuk should_send urgent! Tele tetep anti-spam 5 menit!
+# - Vol filter tetep 15Mn! Gak jadi 5Mn! Biar koins gak jadi 200+!
+# TETAP 100%: BLACKLIST xxx_idr! MARSCOIN GAK DI BLACKLIST! GLOBAL 10EX MEDIAN! JELLYJELLY ALIAS LAMA DARI V3.6.9! CATCH-ALL! RADAR 2 LAPIS! PEPE DIBUKA! TOP MERAMBAT NO.1! AVA NO GLOBAL! PUMP EXPLOSIVE! TELE SPLIT! fmt CHEEMS!
 import requests, os, json, time, statistics
 from datetime import datetime
 import pytz
@@ -258,7 +261,7 @@ def scan():
     oi_data, mcap_chg_data = get_oi_mcap()
     tier_gas=[]; tier_pumpcepet=[]; tier_global=[]; tier_indo=[]; tier_bahaya=[]; tier_bahaya_koreksi=[]
     tier_gap0=[]; tier_gap1b=[]; tier_telat=[]
-    tier_breakout=[]; tier_breakout_ext=[]; tier_trend_grind=[]; tier_radar=[]; tier_radar_classic=[]; tier_oi=[]; tier_lead=[]; tier_watch=[]; tier_divergensi=[]; tier_pump_lanjutan=[]; tier_volglobal=[]; tier_trending=[]; tier_global_radar=[]; tier_merambat=[]; tier_pump_explosive=[]
+    tier_breakout=[]; tier_breakout_ext=[]; tier_trend_grind=[]; tier_radar=[]; tier_radar_classic=[]; tier_oi=[]; tier_lead=[]; tier_watch=[]; tier_divergensi=[]; tier_pump_lanjutan=[]; tier_volglobal=[]; tier_trending=[]; tier_global_radar=[]; tier_merambat=[]; tier_pump_explosive=[]; tier_pre_run=[]
     top_lead=[]; top_other=[]; top_merambat=[]
     USD_IDR=16500
     try:
@@ -306,12 +309,16 @@ def scan():
         phist=[e for e in (price_hist.get(t['pair'],[]) if isinstance(price_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
         vhist=[e for e in (vol_hist.get(t['pair'],[]) if isinstance(vol_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
         ohist=[e for e in (oi_hist.get(t['pair'],[]) if isinstance(oi_hist.get(t['pair'],[]),list) else []) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
-        p15=get_closest(phist, now_ts, 15*60); p30=get_closest(phist, now_ts, 30*60); p60=get_closest(phist, now_ts, 60*60); v60=get_closest(vhist, now_ts, 60*60); o60=get_closest(ohist, now_ts, 60*60)
+        p5=get_closest(phist, now_ts, 5*60); p15=get_closest(phist, now_ts, 15*60); p30=get_closest(phist, now_ts, 30*60); p60=get_closest(phist, now_ts, 60*60); v5=get_closest(vhist, now_ts, 5*60); v60=get_closest(vhist, now_ts, 60*60); o60=get_closest(ohist, now_ts, 60*60)
+        chg_5m = ((price - p5.get("price",price))/p5.get("price",price)*100) if p5 and p5.get("price",0)>0 else 0
         chg_15m = ((price - p15.get("price",price))/p15.get("price",price)*100) if p15 and p15.get("price",0)>0 else 0
         chg_30m = ((price - p30.get("price",price))/p30.get("price",price)*100) if p30 and p30.get("price",0)>0 else 0
         chg_60m = ((price - p60.get("price",price))/p60.get("price",price)*100) if p60 and p60.get("price",0)>0 else 0
         vol_delta_1j = (vol - v60.get("vol",0)) if v60 else 0
         vol_share_1j = (vol_delta_1j / vol * 100) if vol>0 and v60 is not None else 0
+        vol_delta_5m = max(0, vol - v5.get("vol",vol)) if v5 else 0
+        vol_avg_5m = max(0, vol_delta_1j) / 12 if v60 else 0
+        vol_surge_5m = (vol_delta_5m >= max(2_000_000, vol_avg_5m * 1.8)) if v5 else False
         cur_oi = oi_data.get(t['pair'],0)
         if cur_oi==0: cur_oi = oi_data.get(gkey_use,0)
         oi_1j_chg = 0; has_oi = cur_oi>0 and o60 is not None and o60.get("oi",0)>0
@@ -330,12 +337,22 @@ def scan():
         gap = (gp - naik) if has_g else 0
         harga_low_ratio = (price/low) if low>0 else 1.0
         is_watch_pucuk = (naik >= 15.0 and pos > 80 and chg_15m < 5.0 and vol >= 200_000_000)
-        # FIX V3.7.3 - PUMP EXPLOSIVE BARU! NEWT + BANANAS31! +15m>=10% + Naik>=50% + Vol>=100Mn + Pos>=70%! WATCH ONLY! JANGAN KEJAR!
         is_pump_explosive = (chg_15m >= 10.0 and naik >= 50.0 and vol >= 100_000_000 and pos >= 70 and not (high>0 and (price/high < 0.85)))
+        is_breakout_retest = (10.0<=naik<=50.0 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and not (high>0 and (price/high < 0.85)) and not is_watch_pucuk and not is_pump_explosive)
         is_merambat_asli = (0.3<=chg_15m<=1.5 and 0.6<=chg_30m<=3.0 and 1.0<=chg_60m<=5.0 and vol_share_1j>=2.0 and 0<=naik<=15.0 and 5<=pos<=60 and vol>=80_000_000 and not is_watch_pucuk and not is_pump_explosive and not (high>0 and (price/high < 0.85)) and not (has_g and gp < -5.0))
         is_merambat_loose = (0.3<=chg_15m<=1.5 and 0.6<=chg_30m<=3.0 and 1.0<=chg_60m<=5.0 and 1.0<=vol_share_1j<2.0 and 0<=naik<=15.0 and 5<=pos<=60 and vol>=80_000_000 and not is_watch_pucuk and not is_pump_explosive and not (high>0 and (price/high < 0.85)) and not (has_g and gp < -5.0))
         is_merambat = is_merambat_asli or is_merambat_loose
+        is_radar_classic = (3.0<=naik<=10.0 and 20<=pos<=50 and vol>=200_000_000 and 0.2<=chg_15m<=1.0 and chg_60m>1.0 and vol_share_1j>=3.0 and premium<8 and harga_low_ratio<1.07 and not (high>0 and (price/high < 0.85)) and not (has_g and gp < -5.0) and not is_pump_explosive and not is_watch_pucuk)
+        is_radar_cepet = (3.0<=naik<=12.0 and 20<=pos<=60 and vol>=200_000_000 and 0.1<=chg_15m<=2.0 and chg_60m>1.5 and vol_share_1j>=3.0 and premium<10 and harga_low_ratio<1.10 and not (high>0 and (price/high < 0.85)) and not (has_g and gp < -5.0) and not is_pump_explosive and not is_watch_pucuk and not is_radar_classic)
+        # FIX V3.7.5 - PRE-RUN 2 JALUR GENERIC! Dari gambar lu + fix Pos Akumulasi 5-75 + Price/High Akumulasi 0,80!
+        pre_run_naik = (0.3<=chg_5m<=2.5 and 0.5<=chg_15m<=4.0 and 0<=naik<=12.0 and 15<=pos<=75 and vol>=30_000_000 and vol_surge_5m and harga_low_ratio<1.12 and (price/high>0.90 if high>0 else False))
+        pre_run_akumulasi = (0.0<=chg_5m<=0.3 and 0.0<=chg_15m<=0.5 and 0<=naik<=12.0 and 5<=pos<=75 and vol>=30_000_000 and vol_delta_5m>=2_000_000 and vol_share_1j>=50.0 and harga_low_ratio<1.08 and (price/high>0.80 if high>0 else False))
+        is_pre_run = ((pre_run_naik or pre_run_akumulasi) and not is_watch_pucuk and not is_pump_explosive and not is_merambat and not is_radar_classic and not is_radar_cepet and not (has_g and gp < -5.0))
         entered_any=False
+        if is_pre_run:
+            entered_any=True
+            label_pre = "PRE-RUN NAIK" if pre_run_naik else "PRE-RUN AKUMULASI DIEM"
+            tier_pre_run.append((vol_delta_5m/1e6 + chg_5m*10, f"🟢 {label_pre} [STAGE -1]! | {disp(sym)} Rp{fmt(price)} | +5m {chg_5m:.2f}% +15m {chg_15m:.2f}% Naik {naik:.1f}% Pos {pos:.0f}% | Vol 5m {vol_delta_5m/1e6:.1f}Mn Vol 1J {vol_share_1j:.1f}% Total {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | VOLUME MULAI MASUK! WATCH SAJA! TUNGGU KONFIRMASI MERAMBAT! | ENTRY {ent_txt} | CUT {fmt(cut)} | MODAL 200rb!"))
         if is_pump_explosive:
             entered_any=True
             tier_pump_explosive.append((chg_15m+naik, f"🔥 PUMP EXPLOSIVE [STAGE 4 - MELEDAK]! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | PUMP VERTIKAL! TUNGGU RETEST! RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 100rb!"))
@@ -366,13 +383,11 @@ def scan():
             tier_trending.append((9999, f"🔥 {label_pump} [STAGE 4 - PANAS]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% {prem_txt} | PUMP VERTIKAL! | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(pump_cut)} | TP1 {fmt(pump_tp1)} TP2 {fmt(pump_tp2)} | MODAL 100rb!"))
         is_trending_global = has_g and (gp>=10.0 or naik>=15.0) and vol>=100_000_000 and pos>=60
         is_trending_indo = (not has_g and naik>=20.0 and pos>=60 and vol>=200_000_000)
-        if (is_trending_global or is_trending_indo) and not is_pump and not is_watch_pucuk and not is_pump_explosive:
+        if (is_trending_global or is_trending_indo) and not is_pump and not is_watch_pucuk and not is_pump_explosive and not is_breakout_retest:
             entered_any=True
             tier_trending.append((gp+naik, f"🔥 WATCH TRENDING [STAGE 4 - PANAS]! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Global {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | UDAH PUMP! TUNGGU RETEST! RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 200rb!"))
         is_dead_cat = (high>0 and (price/high < 0.85))
         is_global_jeblok = has_g and gp < -5.0
-        is_radar_classic = (3.0<=naik<=10.0 and 20<=pos<=50 and vol>=200_000_000 and 0.2<=chg_15m<=1.0 and chg_60m>1.0 and vol_share_1j>=3.0 and premium<8 and harga_low_ratio<1.07 and not is_dead_cat and not is_global_jeblok and not is_pump and not is_watch_pucuk and not is_pump_explosive)
-        is_radar_cepet = (3.0<=naik<=12.0 and 20<=pos<=60 and vol>=200_000_000 and 0.1<=chg_15m<=2.0 and chg_60m>1.5 and vol_share_1j>=3.0 and premium<10 and harga_low_ratio<1.10 and not is_dead_cat and not is_global_jeblok and not is_pump and not is_watch_pucuk and not is_pump_explosive and not is_radar_classic)
         is_radar = is_radar_classic or is_radar_cepet
         is_radar_old = (5.0<=naik<=25.0 and 30<=pos<=80 and vol>=200_000_000 and chg_15m>0.0 and chg_60m>1.5 and vol_share_1j>=3.0 and not is_dead_cat and not is_global_jeblok and not is_pump and not is_watch_pucuk and not is_pump_explosive)
         is_telat = (is_radar_old and not is_radar and not is_watch_pucuk and not is_pump and not is_pump_explosive)
@@ -409,7 +424,6 @@ def scan():
         if is_watch_koreksi:
             entered_any=True
             tier_bahaya_koreksi.append(f"⚠️ WATCH KOREKSI! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | UDAH TINGGI! TUNGGU 1 CANDLE! | ENTRY {fmt(price*0.90)} | CUT {fmt(price*0.85)} | TP {fmt(price*1.20)} | MODAL 200rb!")
-        # FIX V3.7.3 - DUPLIKAT! Tambah `and not is_watch_pucuk and not is_pump_explosive`! Biar DFG cuma PUCUK!
         is_bahaya_beneran = (calon_bahaya and not is_breakout_ext and not is_momentum_kuat and not is_watch_koreksi and not is_trend_grind and not is_radar and not is_pump and not is_watch_pucuk and not is_pump_explosive)
         is_bahaya_mahal = (calon_bahaya_mahal and not is_breakout_ext and not is_momentum_kuat and not is_watch_koreksi and not is_trend_grind and not is_radar and not is_pump and not is_watch_pucuk and not is_pump_explosive)
         if is_bahaya_beneran or is_bahaya_mahal:
@@ -439,7 +453,7 @@ def scan():
             tier_gap0.append((gap, f"💥 TIER 0 GAP! | {disp(sym)} Rp{fmt(price)} | GAP {gap:.1f}% | ENTRY {fmt(ent_low)}-{fmt(ent_high)} OB | Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% | {prem_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!"))
         if has_g and gap>2.0 and gp>=3.0 and 2.0<=naik<=8.0 and vol>=150_000_000 and prem_ok and not is_dead_cat and not is_pump_explosive:
             tier_gap1b.append((gap, f"🚀 TIER 1B GAP! | {disp(sym)} Rp{fmt(price)} | GAP {gap:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% [{gname}] | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!"))
-        if 10.0<=naik<=50.0 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and not is_dead_cat and not is_watch_pucuk and not is_pump_explosive:
+        if is_breakout_retest:
             br_cut = price*0.95; br_tp1 = price*1.10; br_tp2 = price*1.25
             score_br = vol/1e9 + naik
             tier_breakout.append((score_br, f"🚀 BREAKOUT RETEST [STAGE 3 - JEBOL]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} BREAKOUT | CUT {fmt(br_cut)} | TP1 {fmt(br_tp1)} TP2 {fmt(br_tp2)} | MODAL 200rb!"))
@@ -496,7 +510,7 @@ def scan():
     def srt(lst): return [x[1] for x in sorted(lst, key=lambda y: y[0], reverse=True)]
     tier_gas_sorted=srt(tier_gas); tier_pump_sorted=srt(tier_pumpcepet); tier_indo_sorted=srt(tier_indo); tier_global_sorted=srt(tier_global)
     tier_gap0_sorted=srt(tier_gap0); tier_gap1b_sorted=srt(tier_gap1b)
-    tier_breakout_sorted=srt(tier_breakout); tier_breakout_ext_sorted=srt(tier_breakout_ext); tier_trend_sorted=srt(tier_trend_grind); tier_radar_sorted=srt(tier_radar); tier_radar_classic_sorted=srt(tier_radar_classic); tier_oi_sorted=srt(tier_oi); tier_volglobal_sorted=srt(tier_volglobal); tier_lead_sorted=srt(tier_lead); tier_trending_sorted=srt(tier_trending); tier_global_radar_sorted=srt(tier_global_radar); tier_merambat_sorted=srt(tier_merambat); tier_pump_explosive_sorted=srt(tier_pump_explosive)
+    tier_breakout_sorted=srt(tier_breakout); tier_breakout_ext_sorted=srt(tier_breakout_ext); tier_trend_sorted=srt(tier_trend_grind); tier_radar_sorted=srt(tier_radar); tier_radar_classic_sorted=srt(tier_radar_classic); tier_oi_sorted=srt(tier_oi); tier_volglobal_sorted=srt(tier_volglobal); tier_lead_sorted=srt(tier_lead); tier_trending_sorted=srt(tier_trending); tier_global_radar_sorted=srt(tier_global_radar); tier_merambat_sorted=srt(tier_merambat); tier_pump_explosive_sorted=srt(tier_pump_explosive); tier_pre_run_sorted=srt(tier_pre_run)
     top_lead_sorted=srt(top_lead); top_other_sorted=srt(top_other); top_merambat_sorted=srt(top_merambat)
     top_5=[]; seen=set()
     for line in top_merambat_sorted + top_lead_sorted + top_other_sorted:
@@ -504,12 +518,13 @@ def scan():
         except: sym_part=line
         if sym_part not in seen: seen.add(sym_part); top_5.append(line)
         if len(top_5)>=5: break
-    n_lead_top = sum(1 for l in top_5 if "GLOBAL LEAD" in l)
-    n_merambat_top = sum(1 for l in top_5 if "MERAMBAT" in l)
+    n_lead_top = sum(1 for l in top_5 if "TOP [GLOBAL LEAD" in l)
+    n_merambat_top = sum(1 for l in top_5 if "TOP [MERAMBAT" in l)
     n_other = len(top_5) - n_lead_top - n_merambat_top
     koins_warn = " ⚠️ KOINS TURUN! CEK API!" if len(tickers)<170 else ""
-    msg=f"=== V49.8 FIX v3.7.3 - BASE V3.7.2 + FIX DUPLIKAT + PUMP EXPLOSIVE! {now} - {len(tickers)} KOINS{koins_warn} ===\n"
+    msg=f"=== V50.0 FIX v3.7.5 - BASE V3.7.4 + PRE-RUN STAGE -1 GENERIC! {now} - {len(tickers)} KOINS{koins_warn} ===\n"
     msg+=f"🏆 TOP 5 [{n_merambat_top} MERAMBAT + {n_lead_top} LEAD + {n_other} LAIN] - Harga scan {now}! Cek App! STAGE 0-2 ONLY!:\n"+("\n".join(top_5) if top_5 else "Belum ada TOP 5!")+"\n\n"
+    msg+=f"🟢 PRE-RUN RADAR [MAX 5 - STAGE -1]:\n"+("\n".join(tier_pre_run_sorted[:5]) if tier_pre_run_sorted else "Belum ada PRE-RUN!")+"\n\n"
     msg+=f"🐢 MERAMBAT [MAX 5 - STAGE 0]:\n"+("\n".join(tier_merambat_sorted[:5]) if tier_merambat_sorted else "Gak ada MERAMBAT!")+"\n\n"
     msg+=f"🌍 GLOBAL RADAR RUNNING [MAX 5]:\n"+("\n".join(tier_global_radar_sorted[:5]) if tier_global_radar_sorted else "Gak ada GLOBAL RADAR!")+"\n\n"
     msg+=f"🌍 GLOBAL LEAD [MAX 5]:\n"+("\n".join(tier_lead_sorted[:5]) if tier_lead_sorted else "Gak ada GLOBAL LEAD!")+"\n\n"
@@ -534,7 +549,7 @@ def scan():
     msg+=f"🔥 OI REAL [MAX 5]:\n"+("\n".join(tier_oi_sorted[:5]) if tier_oi_sorted else "Belum ada OI REAL!")+"\n\n"
     msg+=f"🔥 VOL+GLOBAL [MAX 5]:\n"+("\n".join(tier_volglobal_sorted[:5]) if tier_volglobal_sorted else "Belum ada VOL+GLOBAL!")+"\n\n"
     msg+=f"⛔ PUMP BAHAYA [MAX 5]:\n"+("\n".join(tier_bahaya[:5]) if tier_bahaya else "Gak ada pump bahaya!")+"\n\n"
-    msg+=f"📌 V3.7.3! BASE V3.7.2! JELLYJELLY ALIAS! CATCH-ALL! RADAR 2 LAPIS! PEPE DIBUKA! TOP MERAMBAT NO.1! AVA NO GLOBAL! MARSCOIN GAK DI BLACKLIST! PUMP EXPLOSIVE! FIX DUPLIKAT PUCUK/BAHAYA! TELE SPLIT! Harga scan {now}! Cek App! Cron 5 menit! Vol <15Mn ke-filter!\n"
+    msg+=f"📌 V3.7.5! BASE V3.7.4! PRE-RUN STAGE -1 GENERIC! JELLYJELLY ALIAS LAMA! CATCH-ALL! RADAR 2 LAPIS! PEPE DIBUKA! TOP MERAMBAT NO.1! AVA NO GLOBAL! MARSCOIN GAK DI BLACKLIST! PUMP EXPLOSIVE! TELE SPLIT! Harga scan {now}! Cek App! Cron 5 menit! Vol <15Mn ke-filter!\n"
     return msg
 def should_send(msg):
     if "PUMP 1 CANDLE" in msg or "BANDAR INDO PUMP" in msg or "GLOBAL RADAR RUNNING" in msg or "MERAMBAT" in msg or "RADAR CLASSIC" in msg or "PUMP EXPLOSIVE" in msg: return True
