@@ -1,9 +1,10 @@
-# === V51.2 FULL - CHZ BUKA! SAMA PERSIS V51.1, CUMA CHZ DIHAPUS DARI BLACKLIST ===
-# KENAPA CHZ TIDAK PERNAH KEDETEK: chz_idr ada di BLACKLIST! Bot skip dari awal! Di V51.2 CHZ dibuka!
-# CHZ 11:35: 214, +81,36%, High 230, Low 115, Vol 187Mn, Naik 86,1%, Pos 86,1% = EXPLOSIVE VERTIKAL! Entry 181,90-192,60! JANGAN MARKET DI 214!
-# FIX V51.1 tetap: VERTIKAL HYSTERESIS 35%! RECEH <=110! JARING 10-35% Vol>=30Mn! BREAKOUT OB RETEST!
-# STICKY + FALL 2 SCAN tetap! GLOBAL FLOOR -2% tetap! DISCOUNT Global>-2% tetap! KAPITULASI -15% s/d -7% tetap!
-# CHZ BUKA! PEPE BUKA! LUNA WATCH ONLY! WAVES BUKA! SKYAI BUKA! ONT BUKA! EDENA BUKA! HOLD 5: BTC QNT AIH MCT ONL!
+# === V51.3 FULL - FOOTER BERSIH + MERAMBAT/GAS AWAL LEBIH AWAL + JARING LEBAR + FALL ANTI-STUCK ===
+# FIX FOOTER: Tidak ada lagi nama koin di footer! Dulu: CHZ BUKA! ONT+EDENA BUKA! PEPE BUKA! LUNA! HOLD 5! Sekarang: V51.3! Harga scan! Cek App! Biar gampang dicari di Telegram!
+# FIX EARLY: MERAMBAT LOOSE Vol1J>=0,8% +15m 0,2-1,5% +30m 0,4-3% +1J 0,8-5% Pos 5-65% Vol>=50Mn! GAS AWAL Vol>=50Mn Vol1J>=1,5% +15m -0,5 s/d 1,5% +1J>0,1% Pos 5-40%! Biar tidak ketinggalan koin mau running!
+# FIX JARING: Pos 40-75% (dulu 45%) + Vol>=15Mn (dulu 30Mn)! Biar STRK + SOLAYER + ONT tidak hilang!
+# FIX FALL: FALL = file 2 scan ATAU +15m<=-5% DAN +30m<=-5%! Biar NRG tidak stuck di FALL 1/2 terus gara-gara fall_hist.json ke-reset!
+# FIX V51.1 tetap: VERTIKAL HYSTERESIS 35%! RECEH <=110! BREAKOUT OB RETEST!
+# CHZ BUKA! PEPE BUKA! LUNA WATCH ONLY! HOLD 5! (Hanya di komen, tidak di output Telegram!)
 import requests, os, json, time, statistics
 from datetime import datetime
 import pytz
@@ -275,12 +276,13 @@ def scan():
         gap=(gp-naik) if has_g else 0; harga_low_ratio=price/low if low>0 else 1.0
         is_watch_pucuk=naik>=15 and pos>80 and chg_15m<5 and vol>=200_000_000
         is_vert_raw=(naik>=40 or (prev_tier in ("receh","explosive") and naik>=35 and pos>=90)) or (sym in TOKEN_SAHAM and naik>=15 and (pos>=85 or chg_15m>=5))
+        # === V51.3 FIX FALL ANTI-STUCK: file 2 scan ATAU +15m<=-5% DAN +30m<=-5% ===
         fall_now=is_vert_raw and chg_15m<=-5 and pos<85
         prev_fall=int(fall_hist.get(t['pair'],0) or 0) if isinstance(fall_hist.get(t['pair']),int) else 0
         fall_count=prev_fall+1 if fall_now else 0
         new_fall[t['pair']]=fall_count
-        is_vert_fall=fall_count>=2
-        is_vert_fall_1=fall_now and fall_count==1
+        is_vert_fall=(fall_count>=2) or (fall_now and chg_30m<=-5 and chg_60m<0)
+        is_vert_fall_1=fall_now and not is_vert_fall
         is_vert_lock=is_vert_raw and not is_vert_fall and not is_vert_fall_1
         if is_vert_fall_1: is_vert_lock=True
         global_datar=(not has_g) or gp<5.0
@@ -307,8 +309,9 @@ def scan():
         is_disc_global=(-20<=premium<=-5) and pos<=30 and naik<=5 and vol>=100_000_000 and chg_15m>=-1 and gp>-2 and not (high>0 and price/high<0.85) and not is_vert_lock and not is_explosive and not is_explosive_raw
         is_disc_low=(pos<=15) and 0<=naik<=5 and 0.3<=chg_15m<=1.5 and vol>=150_000_000 and gp>-2 and premium<10 and not (high>0 and price/high<0.85) and not is_vert_lock and not is_explosive and not is_explosive_raw
         is_discount=is_disc_global or is_disc_low
+        # === V51.3 FIX EARLY: MERAMBAT LEBIH AWAL ===
         is_merambat_asli=0.3<=chg_15m<=1.5 and 0.6<=chg_30m<=3 and 1<=chg_60m<=5 and vol_share_1j>=2 and 0<=naik<=15 and 5<=pos<=60 and vol>=80_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not (high>0 and price/high<0.85) and global_sehat and not is_discount
-        is_merambat_loose=0.3<=chg_15m<=1.5 and 0.6<=chg_30m<=3 and 1<=chg_60m<=5 and 1<=vol_share_1j<2 and 0<=naik<=15 and 5<=pos<=60 and vol>=50_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not (high>0 and price/high<0.85) and global_sehat and not is_discount
+        is_merambat_loose=0.2<=chg_15m<=1.5 and 0.4<=chg_30m<=3 and 0.8<=chg_60m<=5 and 0.8<=vol_share_1j<2 and 0<=naik<=15 and 5<=pos<=65 and vol>=50_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not (high>0 and price/high<0.85) and global_sehat and not is_discount
         is_merambat=is_merambat_asli or is_merambat_loose
         is_radar_classic=3<=naik<=10 and 20<=pos<=50 and vol>=200_000_000 and 0.2<=chg_15m<=1 and chg_60m>1 and vol_share_1j>=3 and premium<8 and harga_low_ratio<1.07 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_discount
         is_radar_cepet=3<=naik<=12 and 20<=pos<=60 and vol>=200_000_000 and 0.1<=chg_15m<=2 and chg_60m>1.5 and vol_share_1j>=3 and premium<10 and harga_low_ratio<1.10 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_radar_classic and not is_discount
@@ -321,7 +324,8 @@ def scan():
         if is_pre_run: new_prerun[t['pair']]={"ts":now_ts,"price":price,"vol":vol}
         elif was: new_prerun[t['pair']]=prev
         is_kapitulasi=has_g and -15<=gp<=-7 and pos<=25 and naik<=10 and vol>=250_000_000 and premium<5 and chg_15m>=0.5 and chg_5m>=0 and not is_explosive and not is_explosive_raw and not is_discount
-        is_jaring=10<=naik<=35 and 45<=pos<=75 and vol>=30_000_000 and not is_explosive and not is_explosive_raw and not is_vert_lock
+        # === V51.3 FIX JARING: Pos 40-75% + Vol>=15Mn ===
+        is_jaring=10<=naik<=35 and 40<=pos<=75 and vol>=15_000_000 and not is_explosive and not is_explosive_raw and not is_vert_lock
         claimed=False; cur_tier=""
         def add(key,score,line,top_line=None,top_score=None):
             nonlocal claimed,cur_tier
@@ -426,8 +430,9 @@ def scan():
             add('global',score,f"🌍 BULLISH GLOBAL [{tipe}]! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [BULLISH GLOBAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",score)
         if 0<=naik<=5 and 5<=pos<=45 and vol>=150_000_000 and vol_share_1j>=3 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount:
             add('pumpcepet',vol_share_1j,f"🚀 PUMP CEPET! | {disp(sym)} Rp{fmt(price)} | Vol 1J {vol_share_1j:.1f}% | Naik {naik:.1f}% Pos {pos:.0f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [PUMP CEPET]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",vol_share_1j)
+        # === V51.3 FIX EARLY: GAS AWAL LEBIH AWAL ===
         gas_ok=True if (p15 is None or p60 is None) else (abs(chg_15m)<1.5 and abs(chg_60m)<2)
-        if 0<=naik<=4 and 5<=pos<=35 and gas_ok and vol>=80_000_000 and vol_share_1j>=2 and chg_15m>=0 and chg_60m>0.2 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount:
+        if 0<=naik<=4 and 5<=pos<=40 and gas_ok and vol>=50_000_000 and vol_share_1j>=1.5 and chg_15m>=-0.5 and chg_60m>0.1 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount:
             add('gas',vol_share_1j,f"⛽ GAS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [GAS AWAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",vol_share_1j)
         if not claimed:
             if is_tipis:
@@ -481,11 +486,12 @@ def scan():
         if sp not in seen: seen.add(sp); top5.append(line)
         if len(top5)>=5: break
     warn=" ⚠️ KOINS TURUN! CEK API!" if len(tickers)<120 else ""
-    msg=f"=== V51.2 - CHZ BUKA! {now} - {len(tickers)} KOINS{warn} ===\n"
+    msg=f"=== V51.3 - FOOTER BERSIH + EARLY! {now} - {len(tickers)} KOINS{warn} ===\n"
     msg+=f"🏆 TOP 5 - Harga scan {now}! Cek App!:\n"+("\n".join(top5) if top5 else "Belum ada TOP 5!")+"\n\n"
     for title,key,empty in [("🔥 EXPLOSIVE INDO [MAX 5 - AWAL MARKET KECIL, VERTIKAL RETEST]","explosive","Belum ada EXPLOSIVE INDO!"),("🟡 EXPLOSIVE MUDA [MAX 5 - TANGKAP SEBELUM AWAL]","muda","Belum ada EXPLOSIVE MUDA!"),("🟠 EXPLOSIVE RECEH [MAX 5 - VERTIKAL RECEH + RECEH MURNI + 1 CANDLE + SEPI + NOGLOBAL + STICKY, MODAL 50RB!]","receh","Belum ada EXPLOSIVE RECEH!"),("🟣 V-REVERSAL [MAX 5 - BARU BALIK DARI LOW!]","vreversal","Belum ada V-REVERSAL!"),("🟢 DISCOUNT [MAX 5 - POLA TEMEN 100%+! BELI BARANG MURAH!]","discount","Belum ada DISCOUNT!"),("🟢 PANTUL KAPITULASI [MAX 5 - WATCH PANTUL, LIMIT OB]","kapitulasi","Belum ada PANTUL KAPITULASI!"),("🟢 PRE-RUN KONFIRMASI [MAX 5]","konfirmasi","Belum ada PRE-RUN KONFIRMASI!"),("🟢 PRE-RUN RADAR [MAX 5]","pre_run","Belum ada PRE-RUN!"),("🐢 MERAMBAT [MAX 5]","merambat","Gak ada MERAMBAT!"),("🌍 GLOBAL RADAR RUNNING [MAX 5]","global_radar","Gak ada GLOBAL RADAR!"),("🌍 GLOBAL LEAD [MAX 5]","lead","Gak ada GLOBAL LEAD!"),("🔥 PUMP + TRENDING [MAX 5]","trending","Gak ada TRENDING!"),("📡 RADAR CLASSIC [MAX 5]","radar_classic","Belum ada RADAR CLASSIC!"),("📡 RADAR CEPET [MAX 5]","radar","Belum ada RADAR CEPET!"),("⚠️ WATCH TELAT [MAX 5]","telat","Gak ada TELAT!"),("🌊 TREND GRIND [MAX 5]","grind","Belum ada TREND GRIND!"),("⚠️ WATCH KOREKSI [MAX 5]","koreksi","Gak ada WATCH KOREKSI!"),("👀 WATCH INDO LEAD [MAX 5]","watch","Gak ada WATCH!"),("👀 WATCH PUMP LANJUTAN [MAX 5]","lanjutan","Gak ada PUMP LANJUTAN!"),("⛽ GAS AWAL [MAX 5]","gas","Belum ada GAS AWAL!"),("🚀 PUMP CEPET [MAX 5]","pumpcepet","Belum ada PUMP CEPET!"),("🌍 BULLISH GLOBAL [MAX 5]","global","Belum ada BULLISH GLOBAL!"),("👑 BANDAR INDO [MAX 5]","indo","Belum ada BANDAR INDO!"),("💥 GAP 0 [MAX 5]","gap0","Belum ada GAP!"),("🚀 GAP 1B [MAX 5]","gap1b","Tidak ada"),("🚀 BREAKOUT [MAX 5]","breakout","Belum ada BREAKOUT!"),("🚀 BREAKOUT EXT [MAX 5]","breakout_ext","Belum ada BREAKOUT EXT!"),("🔥 OI REAL [MAX 5]","oi","Belum ada OI REAL!"),("🔥 VOL+GLOBAL [MAX 5]","volglobal","Belum ada VOL+GLOBAL!"),("⛔ PUMP BAHAYA [MAX 5]","bahaya","Gak ada pump bahaya!")]:
         msg+=f"{title}:\n"+("\n".join(S[key][:5]) if S[key] else empty)+"\n\n"
-    msg+=f"📌 V51.2! CHZ BUKA! ONT + EDENA BUKA! PEPE BUKA! LUNA WATCH ONLY! HOLD 5! Harga scan {now}! Cek App! Cron 5 menit!\n"
+    # === V51.3: FOOTER BERSIH, TIDAK ADA NAMA KOIN ===
+    msg+=f"📌 V51.3! Harga scan {now}! Cek App! Cron 5 menit!\n"
     return msg
 def should_send(msg):
     markers=("🔥 EXPLOSIVE AWAL!","🔥 EXPLOSIVE VERTIKAL!","🔥 EXPLOSIVE TOKEN SAHAM!","🟡 EXPLOSIVE MUDA!","🟠 EXPLOSIVE RECEH!","🟠 RECEH 1 CANDLE!","🟠 RECEH SEPI!","🟠 RECEH NOGLOBAL!","🟠 RECEH STICKY!","🔥 EXPLOSIVE VERTIKAL RECEH!","🟣 V-REVERSAL!","🟢 DISCOUNT GLOBAL!","🟢 DISCOUNT LOW!","🟢 PANTUL KAPITULASI [","🟢 PRE-RUN KONFIRMASI! |","🔥 PUMP TIPIS AWAL! |","🔥 PUMP 1 CANDLE! |","🔥 BANDAR INDO PUMP! |","🌍 GLOBAL RADAR RUNNING! |","🐢 MERAMBAT [","🐢 MERAMBAT LOOSE [","📡 RADAR CLASSIC! |","📡 RADAR CEPET! |")
