@@ -8,7 +8,7 @@ import requests, os, json, time, statistics
 from datetime import datetime
 import pytz
 TELE_TOKEN=os.getenv('TELE_TOKEN'); TELE_CHAT_ID=os.getenv('TELE_CHAT_ID') or os.getenv('CHAT_ID'); WIB=pytz.timezone('Asia/Jakarta')
-HOLD_LIST={'btc_idr','qnt_idr','aih_idr','mct_idr','}
+HOLD_LIST={'btc_idr','qnt_idr','aih_idr','mct_idr','onl_idr'}
 BLACKLIST={
     'usdt_idr','usdc_idr','dai_idr','busd_idr','usde_idr','paxg_idr','xaut_idr','xaus_idr','eurc_idr','usdp_idr','tusd_idr','gusd_idr','usdd_idr','wbtc_idr','weth_idr','weur_idr',
     'btc_idr','eth_idr','bnb_idr','sol_idr','xrp_idr','ada_idr','doge_idr','trx_idr','dot_idr','matic_idr','avax_idr','link_idr','ltc_idr','bch_idr','etc_idr','xlm_idr','uni_idr',
