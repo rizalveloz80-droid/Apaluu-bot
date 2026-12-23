@@ -1,4 +1,3 @@
-```python
 === V51.7 FULL - NEO DIBUKA + POLA GALA + AKUM BANDAR ===
 import requests, os, json, time, statistics
 from datetime import datetime
