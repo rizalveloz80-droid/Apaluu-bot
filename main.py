@@ -209,7 +209,7 @@ def get_oi_mcap():
             except: pass
     except Exception as e: print("ERR MCAP",e)
     return oi,mcap
-[23/12 19.46] Frizalll: def scan():
+def scan():
     now=datetime.now(WIB).strftime("%H:%M:%S WIB"); now_ts=int(time.time())
     vol_hist=load_json(VOL_FILE); price_hist=load_json(PRICE_FILE); oi_hist=load_json(OI_FILE); global_hist=load_json(GLOBAL_FILE); prerun_hist=load_json(PRERUN_FILE); last_tier=load_json(LAST_TIER_FILE); fall_hist=load_json(FALL_FILE)
     new_vol={}; new_price={}; new_oi={}; new_global={}; new_prerun={}; new_last_tier={}; new_fall={}
