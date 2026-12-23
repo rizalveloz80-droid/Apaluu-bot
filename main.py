@@ -80,8 +80,6 @@ def get_tickers():
         if last==0 or low==0 or high==low: continue
         out.append({'pair':pair,'sym':pair.replace('_idr','').upper(),'last':last,'low':low,'high':high,'vol':vol,'pos':(last-low)/(high-low)*100,'naik':(last-low)/low*100})
     return out
-```
-```python
 def get_global():
     vals={}; prices={}; has_global=set(); ex_count={}; seen={}
     def upd(sym,val,name,usd=None):
@@ -212,8 +210,6 @@ def get_oi_mcap():
             except: pass
     except Exception as e: print("ERR MCAP",e)
     return oi,mcap
-```
-```python
 def scan():
     now=datetime.now(WIB).strftime("%H:%M:%S WIB"); now_ts=int(time.time())
     vol_hist=load_json(VOL_FILE); price_hist=load_json(PRICE_FILE); oi_hist=load_json(OI_FILE); global_hist=load_json(GLOBAL_FILE); prerun_hist=load_json(PRERUN_FILE); last_tier=load_json(LAST_TIER_FILE); fall_hist=load_json(FALL_FILE)
@@ -507,4 +503,3 @@ if __name__=="__main__":
     if should_send(m):
         if send_tele(m): mark_sent()
     else: print("SKIP TELE - Anti-Spam!"); print(m)
-```
