@@ -1,9 +1,17 @@
-#=== V51.7 FULL - NEO DIBUKA + POLA GALA + AKUM BANDAR ===
+# === V50.9 - AUDIT MENDALAM INDODAX + GLOBAL FLOOR -2% + BREAKOUT HYSTERESIS ===
+# AUDIT FULL: Semua tier entry (kecuali KAPITULASI) sekarang Global >=-2%! Dulu -5%, itu yang bikin HOME loncat!
+# FIX HOME: BREAKOUT + BREAKOUT EXT = Global>=-2% DAN kalau Global<0 maka +15m Global>=0! HOME -3.6% / -3.8% tetap WATCH!
+# FIX DISCOUNT: DISCOUNT GLOBAL + DISCOUNT LOW = Global>-2%! Dulu -5%, pisau jatuh ke-detect diskon!
+# FIX GAS/RADAR/MERAMBAT/PRE-RUN/PUMP CEPET/BANDAR INDO/BULLISH GLOBAL/LEAD/GAP/OI/VOL+GLOBAL = Global>=-2%!
+# KECUALI: KAPITULASI tetap Global -15% s/d -7% (sengaja, itu tier pantul jatuh)! VERTIKAL/RECEH/EXPLOSIVE tetap Indo!
+# GOAL: SATU KOIN SATU TIER! TIDAK ADA MARKET SAAT GLOBAL MERAH! DISCOUNT BUAT 100%+! RECEH 50RB! EXPLOSIVE AWAL YANG SEHAT!
+# PRIORITAS: VERTIKAL LOCK > AWAL > BREAKOUT_EXT > MUDA/RECEH/V-REVERSAL > DISCOUNT > RADAR > MERAMBAT > BANDAR/GLOBAL LEAD/OI/VOL+GLOBAL > GAS > KAPITULASI
+# PEPE BUKA! LUNA WATCH ONLY! WAVES BUKA! SKYAI BUKA! ONT BUKA! EDENA BUKA! HOLD 5: BTC QNT AIH MCT ONL!
 import requests, os, json, time, statistics
 from datetime import datetime
 import pytz
 TELE_TOKEN=os.getenv('TELE_TOKEN'); TELE_CHAT_ID=os.getenv('TELE_CHAT_ID') or os.getenv('CHAT_ID'); WIB=pytz.timezone('Asia/Jakarta')
-HOLD_LIST={'btc_idr','qnt_idr','aih_idr','mct_idr','onl_idr'}
+HOLD_LIST={'btc_idr','qnt_idr','aih_idr','mct_idr'}
 BLACKLIST={
     'usdt_idr','usdc_idr','dai_idr','busd_idr','usde_idr','paxg_idr','xaut_idr','xaus_idr','eurc_idr','usdp_idr','tusd_idr','gusd_idr','usdd_idr','wbtc_idr','weth_idr','weur_idr',
     'btc_idr','eth_idr','bnb_idr','sol_idr','xrp_idr','ada_idr','doge_idr','trx_idr','dot_idr','matic_idr','avax_idr','link_idr','ltc_idr','bch_idr','etc_idr','xlm_idr','uni_idr',
@@ -15,11 +23,11 @@ BLACKLIST={
     'ena_idr','hype_idr','pengu_idr','fanc_idr','mog_idr','msftx_idr',
     'indr_idr',
 }
-PEPE_OPEN={'PEPE'}; WATCH_ONLY={'LUNA','NEO'}; NO_GLOBAL_TICKERS={'ava_idr'}; INDO_ONLY={'CST','DRX','AVA'}
-GLOBAL_ALIAS={'actsol_idr':'act_idr','trollsol_idr':'troll_idr','sonic_idr':'s_idr','showtoken2_idr':'show_idr','s_idr':'s_idr','pol_idr':'pol_idr','jellyjelly_idr':'jelly_idr','jelly_idr':'jellyjelly_idr','galagames_idr':'gala_idr'}
+PEPE_OPEN={'PEPE'}; WATCH_ONLY={'LUNA'}; NO_GLOBAL_TICKERS={'ava_idr'}; INDO_ONLY={'CST','DRX','AVA'}
+GLOBAL_ALIAS={'actsol_idr':'act_idr','trollsol_idr':'troll_idr','sonic_idr':'s_idr','showtoken2_idr':'show_idr','s_idr':'s_idr','pol_idr':'pol_idr','jellyjelly_idr':'jelly_idr','jelly_idr':'jellyjelly_idr'}
 DISPLAY_MAP={'ACTSOL':'ACT (ACTSOL)','TROLLSOL':'TROLL (TROLLSOL)','SONIC':'S (SONIC)','SHOWTOKEN2':'SHOW (SHOWTOKEN2)','S':'S','JELLYJELLY':'JELLYJELLY (JELLY)'}
 TOKEN_SAHAM={'NVDAX','TSLAX','AAPLX','MSFTX','AMZNX','GOOGLX','METAX'}
-VOL_FILE="vol_history.json"; PRICE_FILE="price_history.json"; OI_FILE="oi_history.json"; GLOBAL_FILE="global_history.json"; LAST_SEND_FILE="last_send.json"; PRERUN_FILE="prerun_history.json"; LAST_TIER_FILE="last_tier.json"; FALL_FILE="fall_hist.json"
+VOL_FILE="vol_history.json"; PRICE_FILE="price_history.json"; OI_FILE="oi_history.json"; GLOBAL_FILE="global_history.json"; LAST_SEND_FILE="last_send.json"; PRERUN_FILE="prerun_history.json"
 def fmt(p):
     try: p=float(p)
     except: return "0"
@@ -212,10 +220,10 @@ def get_oi_mcap():
     return oi,mcap
 def scan():
     now=datetime.now(WIB).strftime("%H:%M:%S WIB"); now_ts=int(time.time())
-    vol_hist=load_json(VOL_FILE); price_hist=load_json(PRICE_FILE); oi_hist=load_json(OI_FILE); global_hist=load_json(GLOBAL_FILE); prerun_hist=load_json(PRERUN_FILE); last_tier=load_json(LAST_TIER_FILE); fall_hist=load_json(FALL_FILE)
-    new_vol={}; new_price={}; new_oi={}; new_global={}; new_prerun={}; new_last_tier={}; new_fall={}
+    vol_hist=load_json(VOL_FILE); price_hist=load_json(PRICE_FILE); oi_hist=load_json(OI_FILE); global_hist=load_json(GLOBAL_FILE); prerun_hist=load_json(PRERUN_FILE)
+    new_vol={}; new_price={}; new_oi={}; new_global={}; new_prerun={}
     tickers=get_tickers(); gdata,gsrc,gprice,has_global,gex=get_global(); oi_data,mcap_data=get_oi_mcap()
-    T={k:[] for k in ['gas','pumpcepet','global','indo','bahaya','koreksi','gap0','gap1b','telat','breakout','breakout_ext','grind','radar','radar_classic','oi','lead','watch','lanjutan','volglobal','trending','global_radar','merambat','explosive','muda','receh','vreversal','pre_run','konfirmasi','kapitulasi','discount','akum']}
+    T={k:[] for k in ['gas','pumpcepet','global','indo','bahaya','koreksi','gap0','gap1b','telat','breakout','breakout_ext','grind','radar','radar_classic','oi','lead','watch','lanjutan','volglobal','trending','global_radar','merambat','explosive','muda','receh','vreversal','pre_run','konfirmasi','kapitulasi','discount']}
     top_other=[]; USD_IDR=16500
     try:
         j=requests.get("https://indodax.com/api/tickers",timeout=10).json(); tk=j.get('tickers',{})
@@ -225,12 +233,11 @@ def scan():
         gh=[e for e in global_hist.get(k,[]) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]; gh.append({"ts":now_ts,"price":float(v)}); new_global[k]=gh
     for t in tickers:
         sym=t['sym']; price=t['last']; low=t['low']; high=t['high']; naik=t['naik']; pos=t['pos']; vol=t['vol']
-        prev_tier=last_tier.get(t['pair'],"") if isinstance(last_tier.get(t['pair']),str) else ""
         gkey=GLOBAL_ALIAS.get(t['pair'],t['pair']); gkey_use=gkey if gkey in gdata else t['pair']
         if gkey_use not in gdata and t['pair'].endswith('sol_idr') and t['pair'].replace('sol_idr','_idr') in gdata: gkey_use=t['pair'].replace('sol_idr','_idr')
         if gkey_use not in gdata and GLOBAL_ALIAS.get(t['pair']) in gdata: gkey_use=GLOBAL_ALIAS[t['pair']]
         if t['pair'] in NO_GLOBAL_TICKERS:
-            has_g=False; gp=0; gp_txt="Global - [NO GLOBAL]"; g_chg_15m=0; g_chg_60m=0; premium=999; prem_txt="Prem - [NO GLOBAL]"
+            has_g=False; gp=0; gname="-"; gp_txt="Global - [NO GLOBAL]"; g_chg_15m=0; g_chg_60m=0; premium=999; prem_txt="Prem - [NO GLOBAL]"
         else:
             gp=gdata.get(gkey_use,0); n_ex=gex.get(gkey_use,0); gname="1 EX DOANG" if n_ex<=1 else f"MEDIAN {n_ex}/10 EX"; gp_txt=f"Global {gp:.1f}% [{gname}]"; has_g=gkey_use in has_global
             ghist=[e for e in global_hist.get(gkey_use,[]) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600] or [e for e in global_hist.get(t['pair'],[]) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
@@ -245,7 +252,11 @@ def scan():
             else:
                 premium=999; prem_txt="Prem - [NO GLOBAL]"
                 if not has_g: gp_txt="Global - [NO GLOBAL]"
-        prem_ok=premium<10; global_sehat=(not has_g) or gp>=-2; global_sehat_breakout=(not has_g) or (gp>=-2 and (gp>=0 or g_chg_15m>=0)); global_merah_dalam=has_g and gp<-2
+        prem_ok=premium<10
+        # === V50.9: GLOBAL FLOOR -2% BUAT SEMUA TIER ENTRY (KECUALI KAPITULASI) ===
+        global_sehat=(not has_g) or gp>=-2
+        global_sehat_breakout=(not has_g) or (gp>=-2 and (gp>=0 or g_chg_15m>=0))
+        global_merah_dalam=has_g and gp<-2
         phist=[e for e in price_hist.get(t['pair'],[]) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
         vhist=[e for e in vol_hist.get(t['pair'],[]) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
         ohist=[e for e in oi_hist.get(t['pair'],[]) if isinstance(e,dict) and now_ts-e.get("ts",0)<7*3600]
@@ -257,6 +268,7 @@ def scan():
         vol_surge_5m=bool(v5 and vol_delta_5m>=max(2_000_000,vol_avg_5m*1.8))
         cur_oi=oi_data.get(t['pair'],0) or oi_data.get(gkey_use,0); has_oi=cur_oi>0 and o60 and o60.get("oi",0)>0
         oi_1j_chg=((cur_oi-o60["oi"])/o60["oi"]*100) if has_oi else 0
+        mcap_chg=mcap_data.get(t['pair'],0) or mcap_data.get(gkey_use,0)
         vhist.append({"ts":now_ts,"vol":vol}); new_vol[t['pair']]=vhist; phist.append({"ts":now_ts,"price":price}); new_price[t['pair']]=phist
         if cur_oi>0: ohist.append({"ts":now_ts,"oi":cur_oi}); new_oi[t['pair']]=ohist
         elif ohist: new_oi[t['pair']]=ohist
@@ -265,25 +277,18 @@ def scan():
         ent_txt=f"{fmt(ent_low)}-{fmt(ent_high)} OB"; cut=ent_low*0.97; tp1=ent_high*1.10; tp2=ent_high*1.25
         gap=(gp-naik) if has_g else 0; harga_low_ratio=price/low if low>0 else 1.0
         is_watch_pucuk=naik>=15 and pos>80 and chg_15m<5 and vol>=200_000_000
-        is_vert_raw=(naik>=40 or (prev_tier in ("receh","explosive") and naik>=35 and pos>=60)) or (sym in TOKEN_SAHAM and naik>=15 and (pos>=85 or chg_15m>=5))
-        fall_now=is_vert_raw and chg_15m<=-5 and pos<85
-        prev_fall=int(fall_hist.get(t['pair'],0) or 0) if isinstance(fall_hist.get(t['pair']),int) else 0
-        fall_count=prev_fall+1 if fall_now else 0; new_fall[t['pair']]=fall_count
-        is_vert_fall=(fall_count>=2) or (fall_now and chg_30m<=-5 and chg_60m<0); is_vert_fall_1=fall_now and not is_vert_fall
-        is_vert_lock=is_vert_raw and not is_vert_fall and not is_vert_fall_1
-        if is_vert_fall_1: is_vert_lock=True
-        global_datar=(not has_g) or gp<5.0; prem_meledak=premium>10 or premium==999
+        is_vert_raw=naik>=40 or (sym in TOKEN_SAHAM and naik>=15 and (pos>=85 or chg_15m>=5))
+        is_vert_fall=is_vert_raw and chg_15m<=-3 and pos<85
+        is_vert_lock=is_vert_raw and not is_vert_fall
+        global_datar=(not has_g) or gp<5.0
+        prem_meledak=premium>10 or premium==999
         is_explosive_raw=naik>=15.0 and (pos>=85 or chg_15m>=5.0) and vol>=15_000_000 and global_datar and prem_meledak and (naik>=40 or chg_15m>0)
-        is_receh_noglob=(not is_vert_lock) and premium==999 and 20<=naik<=80 and pos>=50 and vol>=15_000_000 and global_datar
-        is_receh_noglob_sticky=(not is_vert_lock) and premium==999 and prev_tier=="receh" and 18<=naik<=80 and pos>=45 and vol>=15_000_000 and global_datar
-        is_receh_sticky=(prev_tier=="receh" and premium==999 and 15<=naik<=80 and pos>=45 and vol>=15_000_000 and chg_15m>=-2 and not is_vert_lock)
-        is_gala_pattern=(not is_vert_lock) and premium==999 and 18<=naik<=30 and 60<=pos<=75 and 0<=chg_15m<=5 and vol>=200_000_000
-        gala_tag=" [POLA GALA - SIAP TERBANG! Pos naik, +15m balik plus, Naik lewat 20%]" if is_gala_pattern else ""
-        is_receh_explosive=(not is_vert_lock) and (is_explosive_raw and (vol<100_000_000 or price<100 or premium>50 or premium==999) or is_receh_noglob or is_receh_noglob_sticky or is_receh_sticky)
+        is_receh_noglob=(not is_vert_lock) and premium==999 and 20<=naik<=80 and pos>=60 and vol>=15_000_000 and global_datar
+        is_receh_explosive=(not is_vert_lock) and (is_explosive_raw and (vol<100_000_000 or price<100 or premium>50 or premium==999) or is_receh_noglob)
         is_receh_1candle=(not is_vert_lock) and (not has_g or premium==999) and 15_000_000<=vol<=150_000_000 and chg_15m>=15 and 10<=naik<=35 and pos>=70
         is_receh_sepi=(not is_vert_lock) and vol<50_000_000 and naik>=10 and pos>=85 and chg_15m>=8 and premium<20
         is_explosive=is_explosive_raw and not is_receh_explosive and vol>=100_000_000 and premium<=50 and price>=20
-        is_muda=(not is_vert_lock) and 8<=naik<15 and (chg_5m>=2 or chg_15m>=5) and pos>=60 and vol>=15_000_000 and global_datar and premium>0 and vol_surge_5m and not is_explosive and not is_explosive_raw
+        is_muda=(not is_vert_lock) and 8<=naik<15 and (chg_5m>=3 or chg_15m>=5) and pos>=60 and vol>=15_000_000 and global_datar and premium>5 and vol_surge_5m and not is_explosive and not is_explosive_raw
         is_vreversal=(not is_vert_lock) and 8<=naik<=25 and chg_5m>=3 and chg_15m>=5 and 40<=pos<=70 and vol>=500_000_000 and vol_surge_5m and not is_explosive and not is_explosive_raw
         vol_label="TIPIS!" if vol<150_000_000 else ("GEDE!" if vol>=500_000_000 else "SEDANG!")
         is_tipis=(not is_vert_lock) and chg_15m>=8 and 10<=naik<=35 and pos>=85 and 50_000_000<=vol<=150_000_000 and premium<10 and (not has_g or gp<20) and not global_merah_dalam and (price/high>0.95 if high>0 else False) and not is_watch_pucuk and not is_explosive and not is_receh_explosive and not is_receh_1candle and not is_receh_sepi and not (premium==999 and naik>=20)
@@ -291,63 +296,51 @@ def scan():
         is_bandar_pump=(not is_vert_lock) and naik>=15 and gp<5 and (premium>15 or premium<-20 or not has_g) and vol>=200_000_000 and 50<=pos<=80 and chg_15m>2 and not is_explosive and not is_receh_explosive and not (premium==999 and naik>=20) and not is_receh_noglob
         is_pump=is_pump1 or is_bandar_pump
         is_trending=(has_g and (gp>=10 or naik>=15) and vol>=100_000_000 and pos>=60) or ((not has_g) and naik>=20 and pos>=60 and vol>=200_000_000)
+        # V50.9 FIX HOME: BREAKOUT diblok kalau Global<-2% ATAU Global negatif tapi +15m Global masih merah
         is_breakout_blocked_global=(10<=naik<=50 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and has_g and not global_sehat_breakout)
-        is_breakout_raw=(not is_vert_lock) and 10<=naik<=50 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and not (high>0 and price/high<0.85) and not is_watch_pucuk and not is_explosive and not is_receh_explosive and not is_breakout_blocked_global and global_sehat_breakout
-        is_breakout_sticky=(prev_tier=="breakout" and 10<=naik<=50 and 40<=pos<=78 and vol>=1_000_000_000 and chg_15m>0 and not (high>0 and price/high<0.85) and not is_vert_lock and global_sehat_breakout)
-        is_breakout=is_breakout_raw or is_breakout_sticky
+        is_breakout=(not is_vert_lock) and 10<=naik<=50 and 40<=pos<=75 and vol>=1_000_000_000 and chg_15m>0.5 and not (high>0 and price/high<0.85) and not is_watch_pucuk and not is_explosive and not is_receh_explosive and not is_breakout_blocked_global and global_sehat_breakout
         is_disc_global=(-20<=premium<=-5) and pos<=30 and naik<=5 and vol>=100_000_000 and chg_15m>=-1 and gp>-2 and not (high>0 and price/high<0.85) and not is_vert_lock and not is_explosive and not is_explosive_raw
         is_disc_low=(pos<=15) and 0<=naik<=5 and 0.3<=chg_15m<=1.5 and vol>=150_000_000 and gp>-2 and premium<10 and not (high>0 and price/high<0.85) and not is_vert_lock and not is_explosive and not is_explosive_raw
         is_discount=is_disc_global or is_disc_low
         is_merambat_asli=0.3<=chg_15m<=1.5 and 0.6<=chg_30m<=3 and 1<=chg_60m<=5 and vol_share_1j>=2 and 0<=naik<=15 and 5<=pos<=60 and vol>=80_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not (high>0 and price/high<0.85) and global_sehat and not is_discount
-        is_merambat_loose=0.2<=chg_15m<=1.5 and 0.4<=chg_30m<=3 and 0.8<=chg_60m<=5 and 0.8<=vol_share_1j<2 and 0<=naik<=15 and 5<=pos<=65 and vol>=50_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not (high>0 and price/high<0.85) and global_sehat and not is_discount
-        is_merambat_sticky=(prev_tier=="merambat" and chg_15m>=-0.5 and chg_60m>0 and 0<=naik<=15 and 5<=pos<=65 and vol>=50_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and global_sehat and not is_discount)
-        is_merambat=is_merambat_asli or is_merambat_loose or is_merambat_sticky
+        is_merambat_loose=0.3<=chg_15m<=1.5 and 0.6<=chg_30m<=3 and 1<=chg_60m<=5 and 1<=vol_share_1j<2 and 0<=naik<=15 and 5<=pos<=60 and vol>=50_000_000 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not (high>0 and price/high<0.85) and global_sehat and not is_discount
+        is_merambat=is_merambat_asli or is_merambat_loose
         is_radar_classic=3<=naik<=10 and 20<=pos<=50 and vol>=200_000_000 and 0.2<=chg_15m<=1 and chg_60m>1 and vol_share_1j>=3 and premium<8 and harga_low_ratio<1.07 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_discount
         is_radar_cepet=3<=naik<=12 and 20<=pos<=60 and vol>=200_000_000 and 0.1<=chg_15m<=2 and chg_60m>1.5 and vol_share_1j>=3 and premium<10 and harga_low_ratio<1.10 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_radar_classic and not is_discount
         pre_naik=0.3<=chg_5m<=2.5 and 0.5<=chg_15m<=4 and 0<=naik<=12 and 15<=pos<=75 and vol>=30_000_000 and vol_surge_5m and harga_low_ratio<1.12 and (price/high>0.90 if high>0 else False)
         pre_akum=0<=chg_5m<=0.3 and 0<=chg_15m<=0.5 and 0<=naik<=12 and 5<=pos<=75 and vol>=30_000_000 and vol_delta_5m>=max(2_000_000,vol_avg_5m*1.5) and vol_share_1j>=30 and harga_low_ratio<1.08 and (price/high>0.80 if high>0 else False)
-        is_pre_run_sticky=(prev_tier=="pre_run" and chg_15m>0 and 0<=naik<=12 and 5<=pos<=75 and vol>=30_000_000 and global_sehat and not is_discount)
-        is_akum=(not is_vert_lock) and -0.5<=chg_15m<=0.8 and -1<=chg_60m<=2 and 0<=naik<=6 and 10<=pos<=55 and vol>=80_000_000 and vol_share_1j>=10 and vol_delta_5m>=max(1_500_000,vol_avg_5m*1.5) and harga_low_ratio<1.10 and premium<10 and (price/high>0.85 if high>0 else False) and global_sehat and not is_discount
-        is_akum_kuat=is_akum and vol_share_1j>=20 and vol>=200_000_000
-        is_pre_run=(pre_naik or pre_akum or is_pre_run_sticky) and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_merambat and not is_radar_classic and not is_radar_cepet and global_sehat and not is_discount
+        is_pre_run=(pre_naik or pre_akum) and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_merambat and not is_radar_classic and not is_radar_cepet and global_sehat and not is_discount
         prev=prerun_hist.get(t['pair']) if isinstance(prerun_hist.get(t['pair']),dict) else None
         was=bool(prev and 0<now_ts-prev.get("ts",0)<=1800)
         is_konfirmasi=was and chg_5m>=0 and 0.5<=chg_15m<=4 and pos<=75 and naik<=15 and vol>=prev.get("vol",0) and price>=prev.get("price",0)*0.99 and not is_watch_pucuk and not is_explosive and not is_explosive_raw and global_sehat
         if is_pre_run: new_prerun[t['pair']]={"ts":now_ts,"price":price,"vol":vol}
         elif was: new_prerun[t['pair']]=prev
-        is_kapitulasi_raw=has_g and -15<=gp<=-7 and pos<=25 and naik<=10 and vol>=250_000_000 and premium<5 and chg_15m>=0.5 and chg_5m>=0 and not is_explosive and not is_explosive_raw and not is_discount
-        is_kapitulasi_sticky=(prev_tier=="kapitulasi" and has_g and -15<=gp<=-7 and pos<=25 and naik<=10 and vol>=250_000_000 and premium<5 and chg_15m>=-0.5 and chg_5m>=-0.5 and not is_explosive and not is_explosive_raw and not is_discount)
-        is_kapitulasi=is_kapitulasi_raw or is_kapitulasi_sticky
-        is_jaring=10<=naik<=40 and 40<=pos<=75 and vol>=15_000_000 and not is_explosive and not is_explosive_raw and not is_vert_lock
-        gas_ok=True if (p15 is None or p60 is None) else (abs(chg_15m)<1.5 and abs(chg_60m)<2)
-        is_gas_raw=(0<=naik<=4 and 5<=pos<=40 and gas_ok and vol>=50_000_000 and vol_share_1j>=1.5 and chg_15m>=-0.5 and chg_60m>0.1 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount)
-        is_gas_sticky=(prev_tier=="gas" and 0<=naik<=5 and 5<=pos<=45 and vol>=50_000_000 and -1<=chg_15m<=1.5 and chg_60m>0 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount)
-        is_gas=is_gas_raw or is_gas_sticky
-        claimed=False; cur_tier=""
+        is_kapitulasi=has_g and -15<=gp<=-7 and pos<=25 and naik<=10 and vol>=250_000_000 and premium<5 and chg_15m>=0.5 and chg_5m>=0 and not is_explosive and not is_explosive_raw and not is_discount
+        claimed=False
         def add(key,score,line,top_line=None,top_score=None):
-            nonlocal claimed,cur_tier
+            nonlocal claimed
             if claimed: return False
-            claimed=True; cur_tier=key; T[key].append((score,line))
+            claimed=True; T[key].append((score,line))
             if top_line: top_other.append((top_score if top_score is not None else score,top_line))
             return True
         if sym in WATCH_ONLY:
             if naik>=10 and vol>=100_000_000: T['trending'].append((naik,f"👀 WATCH ONLY TERBANG! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | CEK MANUAL! BOT TIDAK ENTRY! | MODAL 0!"))
-            new_last_tier[t['pair']]="trending"; continue
+            continue
         if is_vert_lock and vol>=15_000_000:
             rt_low=price*0.85; rt_high=price*0.90; tag="TOKEN SAHAM" if sym in TOKEN_SAHAM else "VERTIKAL"
-            is_vert_receh=(vol<100_000_000 or price<=110 or premium>50 or premium==999 or (prev_tier=="receh" and price<=120))
+            is_vert_receh=(vol<100_000_000 or price<100 or premium>50 or premium==999)
             modal_txt="MODAL 50rb!"; tp1v=price*1.50; tp2v=price*2.0
             if not is_vert_receh: modal_txt="MODAL 100rb!"; tp1v=price*1.10; tp2v=price*1.25
-            score_ex=naik+pos+chg_15m; fall_note=" | ⚠️ WATCH FALL 1/2! Kalau scan depan masih -5%, pindah ke FALL!" if is_vert_fall_1 else ""
+            score_ex=naik+pos+chg_15m
             if is_vert_receh:
-                line=f"🔥 EXPLOSIVE VERTIKAL RECEH! WATCH RETEST JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | SUDAH DI ATAS! PASANG LIMIT RETEST! | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(tp1v)} TP2 {fmt(tp2v)} | {modal_txt}{fall_note}"
+                line=f"🔥 EXPLOSIVE VERTIKAL RECEH! WATCH RETEST JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | SUDAH DI ATAS! PASANG LIMIT RETEST! | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(tp1v)} TP2 {fmt(tp2v)} | {modal_txt}"
                 add('receh',score_ex,line,f"🏆 TOP [VERTIKAL RECEH]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! JANGAN MARKET! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(tp1v)} TP2 {fmt(tp2v)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {prem_txt} | {modal_txt}",score_ex+200)
             else:
-                line=f"🔥 EXPLOSIVE {tag}! WATCH RETEST JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | SUDAH DI ATAS! PASANG LIMIT RETEST! | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(tp1v)} TP2 {fmt(tp2v)} | {modal_txt}{fall_note}"
+                line=f"🔥 EXPLOSIVE {tag}! WATCH RETEST JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | SUDAH DI ATAS! PASANG LIMIT RETEST! | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(tp1v)} TP2 {fmt(tp2v)} | {modal_txt}"
                 add('explosive',score_ex,line,f"🏆 TOP [EXPLOSIVE {tag} RETEST]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! JANGAN MARKET! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(tp1v)} TP2 {fmt(tp2v)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | {modal_txt}",score_ex+200)
         elif is_explosive:
-            score_ex=naik+pos+chg_15m
-            if naik<40 and sym not in TOKEN_SAHAM:
+            score_ex=naik+pos+chg_15m; is_token_saham=sym in TOKEN_SAHAM
+            if naik<40 and not is_token_saham:
                 line=f"🔥 EXPLOSIVE AWAL! BANDAR INDO NEMBAK! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | GLOBAL DATAR, INDO TERBANG SENDIRI! MARKET KECIL! CUT KETAT! | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.90)} | TP1 {fmt(price*1.25)} TP2 {fmt(price*1.50)} | MODAL 100rb!"
                 add('explosive',score_ex,line,f"🏆 TOP [EXPLOSIVE AWAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.90)} | TP1 {fmt(price*1.25)} TP2 {fmt(price*1.50)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | MODAL 100rb!",score_ex+200)
                 T['trending'].append((score_ex,line))
@@ -364,34 +357,30 @@ def scan():
             add('receh',naik+chg_15m+40,f"🟠 RECEH SEPI! VOL TIPIS, JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | POLA METIS! VOL <50Mn, ORDER BOOK KOSONG! | ENTRY {fmt(rt_low2)}-{fmt(rt_high2)} LIMIT RETEST 85-90%! | CUT {fmt(cut2)} | TP1 {fmt(price*1.50)} TP2 {fmt(price*2)} | MODAL 50rb SAJA! | RISIKO TINGGI!",f"🏆 TOP [RECEH SEPI]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(rt_low2)}-{fmt(rt_high2)} LIMIT RETEST! | CUT {fmt(cut2)} | TP1 {fmt(price*1.50)} TP2 {fmt(price*2)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {prem_txt} | MODAL 50rb!",naik+155)
         elif is_receh_explosive:
             rt_low2=price*0.85; rt_high2=price*0.90; cut2=price*0.82
-            lbl="RECEH STICKY" if is_receh_sticky and not is_receh_noglob else ("RECEH NOGLOBAL" if is_receh_noglob else "EXPLOSIVE RECEH MURNI")
-            add('receh',naik+chg_15m,f"🟠 {lbl}! BANDAR INDO NEMBAK KOIN RECEH! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt}{gala_tag} | JANGAN MARKET DI PUCUK! | ENTRY {fmt(rt_low2)}-{fmt(rt_high2)} LIMIT RETEST 85-90%! | CUT {fmt(cut2)} | TP1 {fmt(price*1.50)} TP2 {fmt(price*2)} | MODAL 50rb SAJA! | RISIKO TINGGI!",f"🏆 TOP [{lbl}]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(rt_low2)}-{fmt(rt_high2)} LIMIT RETEST! | CUT {fmt(cut2)} | TP1 {fmt(price*1.50)} TP2 {fmt(price*2)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {prem_txt} | MODAL 50rb!",naik+150)
+            lbl="RECEH NOGLOBAL" if is_receh_noglob else "EXPLOSIVE RECEH MURNI"
+            add('receh',naik+chg_15m,f"🟠 {lbl}! BANDAR INDO NEMBAK KOIN RECEH! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | JANGAN MARKET DI PUCUK! | ENTRY {fmt(rt_low2)}-{fmt(rt_high2)} LIMIT RETEST 85-90%! | CUT {fmt(cut2)} | TP1 {fmt(price*1.50)} TP2 {fmt(price*2)} | MODAL 50rb SAJA! | RISIKO TINGGI!",f"🏆 TOP [{lbl}]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(rt_low2)}-{fmt(rt_high2)} LIMIT RETEST! | CUT {fmt(cut2)} | TP1 {fmt(price*1.50)} TP2 {fmt(price*2)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {prem_txt} | MODAL 50rb!",naik+150)
         if is_vreversal:
             vcut=low*0.99
             add('vreversal',chg_15m+chg_5m+vol/1e9,f"🟣 V-REVERSAL! BARU BALIK DARI LOW! | {disp(sym)} Rp{fmt(price)} | Dari Low Naik {naik:.1f}% Pos {pos:.0f}% +5m {chg_5m:.1f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} Vol5m {vol_delta_5m/1e6:.1f}Mn | {gp_txt} | {prem_txt} | LOW V {fmt(low)}! | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(vcut)} DI BAWAH LOW V! | TP1 {fmt(price*1.25)} TP2 {fmt(price*1.50)} | MODAL 100rb!",f"🏆 TOP [V-REVERSAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(vcut)} | TP1 {fmt(price*1.25)} TP2 {fmt(price*1.50)} | Dari Low {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% Vol {vol/1e6:.0f}Mn | MODAL 100rb!",chg_15m+190)
         if is_discount:
-            tipe="DISCOUNT GLOBAL" if is_disc_global else "DISCOUNT LOW"; dcut=price*0.95 if is_disc_global else low*0.99
+            tipe="DISCOUNT GLOBAL" if is_disc_global else "DISCOUNT LOW"
+            dcut=price*0.95 if is_disc_global else low*0.99
             add('discount',abs(premium)+chg_15m+vol/1e9,f"🟢 {tipe}! POLA TEMEN 100%+! BELI BARANG MURAH! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +5m {chg_5m:.1f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | MASIH DI BAWAH! JANGAN KEJAR, BELI DI OB! | ENTRY {ent_txt} | CUT {fmt(dcut)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | TP JAUH {fmt(price*2)} KALAU JADI VERTIKAL! | MODAL 200rb!",f"🏆 TOP [{tipe}]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(dcut)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | TP JAUH {fmt(price*2)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {prem_txt} | MODAL 200rb!",abs(premium)+chg_15m+100)
         if is_kapitulasi:
             kcut=price*0.96
             add('kapitulasi',chg_15m+vol/1e9,f"🟢 PANTUL KAPITULASI [WATCH PANTUL]! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +5m {chg_5m:.2f}% +15m {chg_15m:.2f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | GLOBAL JATUH, HARGA MULAI BERBALIK! TUNGGU +15m HIJAU 2 SCAN! | ENTRY {ent_txt} LIMIT! JANGAN MARKET! | CUT {fmt(kcut)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 100rb!",f"🏆 TOP [PANTUL KAPITULASI]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} LIMIT! JANGAN MARKET! | CUT {fmt(kcut)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 100rb!",chg_15m+30)
         if is_konfirmasi:
             add('konfirmasi',chg_15m+vol_share_1j,f"🟢 PRE-RUN KONFIRMASI! | {disp(sym)} Rp{fmt(price)} | +5m {chg_5m:.2f}% +15m {chg_15m:.2f}% +30m {chg_30m:.2f}% +1J {chg_60m:.2f}% Naik {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.96)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 100rb!",f"🏆 TOP [PRE-RUN KONFIRMASI]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.96)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | +15m {chg_15m:.1f}% Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 100rb!",chg_15m+120)
-        if is_akum:
-            akum_label="AKUM BANDAR DIEM KUAT" if is_akum_kuat else "AKUM BANDAR DIEM"
-            add('akum',vol_share_1j+vol_delta_5m/1e6,f"🟣 {akum_label} [STAGE -2]! | {disp(sym)} Rp{fmt(price)} | HARGA DIEM! +5m {chg_5m:.2f}% +15m {chg_15m:.2f}% +1J {chg_60m:.2f}% Naik {naik:.1f}% Pos {pos:.0f}% | Vol 5m {vol_delta_5m/1e6:.1f}Mn Vol 1J {vol_share_1j:.1f}% Total {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | BANDAR LAGI NGUMPULIN DIEM-DIEM! BELUM NAIK! | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [{akum_label}]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | +15m {chg_15m:.1f}% Vol 1J {vol_share_1j:.1f}% Vol {vol/1e6:.0f}Mn | MODAL 200rb!",vol_share_1j+100)
         if is_pre_run and not is_konfirmasi:
             label="PRE-RUN NAIK" if pre_naik else "PRE-RUN AKUMULASI DIEM"
             add('pre_run',vol_delta_5m/1e6+chg_5m*10,f"🟢 {label} [STAGE -1]! | {disp(sym)} Rp{fmt(price)} | +5m {chg_5m:.2f}% +15m {chg_15m:.2f}% +30m {chg_30m:.2f}% +1J {chg_60m:.2f}% Naik {naik:.1f}% Pos {pos:.0f}% | Vol 5m {vol_delta_5m/1e6:.1f}Mn Total {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | TUNGGU KONFIRMASI! | ENTRY {ent_txt} | CUT {fmt(cut)} | MODAL 200rb!")
-        if is_merambat:
-            mc=min(price*0.97,ent_low*0.97); label="MERAMBAT" if is_merambat_asli else "MERAMBAT LOOSE"
-            add('merambat',vol_share_1j+chg_60m,f"🐢 {label} [STAGE 0]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +30m {chg_30m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(mc)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [MERAMBAT]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(mc)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | MODAL 200rb!",vol_share_1j+chg_60m+50)
-        if is_gas:
-            add('gas',vol_share_1j,f"⛽ GAS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [GAS AWAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",vol_share_1j)
         if is_radar_classic:
             add('radar_classic',vol_share_1j+chg_60m,f"📡 RADAR CLASSIC! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} MARKET! | CUT {fmt(price*0.97)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [RADAR CLASSIC]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET! | CUT {fmt(price*0.97)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Naik {naik:.1f}% Pos {pos:.0f}% | MODAL 200rb!",vol_share_1j+chg_60m+80)
         if is_radar_cepet:
             add('radar',vol_share_1j+chg_60m,f"📡 RADAR CEPET! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} MARKET! | CUT {fmt(price*0.97)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [RADAR CEPET]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET! | CUT {fmt(price*0.97)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Naik {naik:.1f}% Pos {pos:.0f}% | MODAL 200rb!",vol_share_1j+chg_60m)
+        if is_merambat:
+            mc=min(price*0.97,ent_low*0.97); label="MERAMBAT" if is_merambat_asli else "MERAMBAT LOOSE"
+            add('merambat',vol_share_1j+chg_60m,f"🐢 {label} [STAGE 0]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +30m {chg_30m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(mc)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [MERAMBAT]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(mc)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | MODAL 200rb!",vol_share_1j+chg_60m+50)
         if has_g and g_chg_15m>=1.5 and 0<=naik<=10 and pos<=70 and premium<20 and vol>=80_000_000 and (price/high>0.85 if high>0 else False) and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_vert_lock:
             add('global_radar',g_chg_15m+gp,f"🌍 GLOBAL RADAR RUNNING! | {disp(sym)} Rp{fmt(price)} | Global +15m {g_chg_15m:.1f}% 24J {gp:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | ENTRY {fmt(price)} MARKET! | CUT {fmt(price*0.95)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [GLOBAL RADAR]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} MARKET! | CUT {fmt(price*0.95)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Global +15m {g_chg_15m:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% | MODAL 200rb!",g_chg_15m+gp+100)
         lead_ok=chg_15m>=-3 and chg_60m>=-3
@@ -408,8 +397,8 @@ def scan():
         if has_g and gap>2 and gp>=3 and 2<=naik<=8 and vol>=150_000_000 and prem_ok and not (high>0 and price/high<0.85) and not is_explosive and not is_explosive_raw and not is_vert_lock and global_sehat:
             add('gap1b',gap,f"🚀 TIER 1B GAP! | {disp(sym)} Rp{fmt(price)} | GAP {gap:.1f}% | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!")
         if is_breakout:
-            score=vol/1e9+naik; sticky_note=" [STICKY - Kemarin BREAKOUT, +15m lagi dingin dikit]" if is_breakout_sticky and not is_breakout_raw else ""
-            add('breakout',score,f"🚀 BREAKOUT RETEST!{sticky_note} | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.95)}-{fmt(price)} OB RETEST! JANGAN MARKET! | CUT {fmt(price*0.92)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [BREAKOUT]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price*0.95)}-{fmt(price)} OB RETEST! JANGAN MARKET! | CUT {fmt(price*0.92)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",score)
+            score=vol/1e9+naik
+            add('breakout',score,f"🚀 BREAKOUT RETEST! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} BREAKOUT | CUT {fmt(price*0.95)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!",f"🏆 TOP [BREAKOUT]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(price)} BREAKOUT | CUT {fmt(price*0.95)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",score)
         anti=chg_15m>0.5 and chg_60m>-2 and (price/high>0.80 if high>0 else False); base=0<=naik<=30 and pos<=70 and vol>=500_000_000 and premium<15
         if has_oi and oi_1j_chg>3 and anti and base and not (high>0 and price/high<0.85) and not is_explosive and not is_explosive_raw and not is_vert_lock and global_sehat:
             score=oi_1j_chg+(gp if has_g else 0)+naik
@@ -430,49 +419,48 @@ def scan():
             add('global',score,f"🌍 BULLISH GLOBAL [{tipe}]! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [BULLISH GLOBAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Indo {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",score)
         if 0<=naik<=5 and 5<=pos<=45 and vol>=150_000_000 and vol_share_1j>=3 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount:
             add('pumpcepet',vol_share_1j,f"🚀 PUMP CEPET! | {disp(sym)} Rp{fmt(price)} | Vol 1J {vol_share_1j:.1f}% | Naik {naik:.1f}% Pos {pos:.0f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [PUMP CEPET]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",vol_share_1j)
+        gas_ok=True if (p15 is None or p60 is None) else (abs(chg_15m)<1.5 and abs(chg_60m)<2)
+        if 0<=naik<=4 and 5<=pos<=35 and gas_ok and vol>=80_000_000 and vol_share_1j>=2 and chg_15m>=0 and chg_60m>0.2 and not (high>0 and price/high<0.85) and global_sehat and not is_explosive and not is_explosive_raw and not is_vert_lock and not is_discount:
+            add('gas',vol_share_1j,f"⛽ GAS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | MODAL 200rb!",f"🏆 TOP [GAS AWAL]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} TP2 {fmt(tp2)} | Naik {naik:.1f}% Pos {pos:.0f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | MODAL 200rb!",vol_share_1j)
         if not claimed:
             if is_tipis:
-                T['trending'].append((9998,f"🔥 PUMP TIPIS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.93)} | TP1 {fmt(price*1.15)} TP2 {fmt(price*1.30)} | MODAL 100rb!")); claimed=True; cur_tier="trending"
+                T['trending'].append((9998,f"🔥 PUMP TIPIS AWAL! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.93)} | TP1 {fmt(price*1.15)} TP2 {fmt(price*1.30)} | MODAL 100rb!")); claimed=True
             elif is_vert_fall:
-                T['trending'].append((naik,f"👀 WATCH PUCUK - VERTIKAL FALL! JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | VERTIKAL SUDAH JATUH 2 SCAN! TUNGGU STABIL! | ENTRY {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 100rb!")); claimed=True; cur_tier="trending"
+                T['trending'].append((naik,f"👀 WATCH PUCUK - VERTIKAL FALL! JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | VERTIKAL SUDAH JATUH! TUNGGU STABIL! | ENTRY {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 100rb!")); claimed=True
             elif is_breakout_blocked_global:
-                T['trending'].append((naik,f"🔥 WATCH TRENDING - BREAKOUT DITOLAK GLOBAL! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Global {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | GLOBAL MERAH, BREAKOUT PALSU! | TUNGGU RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 200rb!")); claimed=True; cur_tier="trending"
+                T['trending'].append((naik,f"🔥 WATCH TRENDING - BREAKOUT DITOLAK GLOBAL! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Global {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | GLOBAL MERAH, BREAKOUT PALSU! | TUNGGU RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 200rb!")); claimed=True
             elif is_watch_pucuk and not is_pump:
-                T['trending'].append((naik,f"👀 WATCH PUCUK! JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | ENTRY {fmt(price*0.90)} | CUT {fmt(price*0.85)} | MODAL 100rb!")); claimed=True; cur_tier="trending"
+                T['trending'].append((naik,f"👀 WATCH PUCUK! JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | ENTRY {fmt(price*0.90)} | CUT {fmt(price*0.85)} | MODAL 100rb!")); claimed=True
             elif is_pump:
                 label="PUMP 1 CANDLE" if is_pump1 else "BANDAR INDO PUMP"
-                T['trending'].append((9999,f"🔥 {label}! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% {prem_txt} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.97)} | TP1 {fmt(price*1.08)} TP2 {fmt(price*1.15)} | MODAL 100rb!")); claimed=True; cur_tier="trending"
+                T['trending'].append((9999,f"🔥 {label}! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | Global {gp:.1f}% {prem_txt} | ENTRY {fmt(price)} MARKET KECIL! | CUT {fmt(price*0.97)} | TP1 {fmt(price*1.08)} TP2 {fmt(price*1.15)} | MODAL 100rb!")); claimed=True
             elif is_trending and not is_breakout:
-                T['trending'].append((gp+naik,f"🔥 WATCH TRENDING! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Global {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | TUNGGU RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 200rb!")); claimed=True; cur_tier="trending"
+                T['trending'].append((gp+naik,f"🔥 WATCH TRENDING! JANGAN KEJAR! | {disp(sym)} Rp{fmt(price)} | Global {gp:.1f}% Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {prem_txt} | TUNGGU RETEST {fmt(price*0.85)}-{fmt(price*0.90)} | CUT {fmt(price*0.82)} | MODAL 200rb!")); claimed=True
             elif naik>=20 and pos>=60 and vol>=200_000_000 and not (high>0 and price/high<0.85) and not is_breakout:
-                T['trending'].append((naik,f"🔥 WATCH NAIK TERUS [CATCH-ALL]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.85)}-{fmt(price*0.90)} OB | CUT {fmt(price*0.82)} | TP {fmt(price*1.10)} | MODAL 100rb!")); claimed=True; cur_tier="trending"
-            elif is_jaring:
-                T['lanjutan'].append(f"👀 WATCH PUMP LANJUTAN [JARING - BIAR TIDAK HILANG]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.90)}-{fmt(price*0.95)} OB | CUT {fmt(price*0.85)} | TP {fmt(price*1.10)} | MODAL 100rb!"); claimed=True; cur_tier="lanjutan"
+                T['trending'].append((naik,f"🔥 WATCH NAIK TERUS [CATCH-ALL]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.85)}-{fmt(price*0.90)} OB | CUT {fmt(price*0.82)} | TP {fmt(price*1.10)} | MODAL 100rb!")); claimed=True
             else:
                 is_dead=high>0 and price/high<0.85; is_jeblok=global_merah_dalam; is_radar=is_radar_classic or is_radar_cepet
                 if 5<=naik<=25 and 30<=pos<=80 and vol>=200_000_000 and chg_15m>0 and chg_60m>1.5 and vol_share_1j>=3 and not is_dead and not is_jeblok and not is_pump and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_radar and not is_vert_lock:
-                    T['telat'].append(f"⚠️ WATCH TELAT! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.90)}-{fmt(price*0.95)} OB | CUT {fmt(price*0.85)} | TP {fmt(price*1.10)} | MODAL 100rb!"); claimed=True; cur_tier="telat"
+                    T['telat'].append(f"⚠️ WATCH TELAT! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.90)}-{fmt(price*0.95)} OB | CUT {fmt(price*0.85)} | TP {fmt(price*1.10)} | MODAL 100rb!"); claimed=True
                 is_grind=10<=naik<=60 and 75<=pos<=85 and vol>=500_000_000 and chg_15m>0 and chg_60m>0 and not is_dead and not is_pump and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_vert_lock
                 if is_grind:
-                    T['grind'].append((vol/1e9+naik,f"🌊 TREND GRIND! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.92)}-{fmt(price*0.95)} OB | CUT {fmt(price*0.90)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!")); claimed=True; cur_tier="grind"
+                    T['grind'].append((vol/1e9+naik,f"🌊 TREND GRIND! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.92)}-{fmt(price*0.95)} OB | CUT {fmt(price*0.90)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!")); claimed=True
                 mom_kuat=chg_15m>2 and vol>=500_000_000; calon=(pos>80 and naik>15) or (chg_15m<-3 and pos>70); calon_mahal=has_g and 30<premium<100 and naik>10 and pos>20
                 is_koreksi=(calon or calon_mahal) and not is_bext and not mom_kuat and not is_grind and not is_radar and -3<=chg_15m<=2 and vol>=200_000_000 and not is_pump and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_vert_lock
                 if is_koreksi:
-                    T['koreksi'].append(f"⚠️ WATCH KOREKSI! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.90)} | CUT {fmt(price*0.85)} | TP {fmt(price*1.20)} | MODAL 200rb!"); claimed=True; cur_tier="koreksi"
+                    T['koreksi'].append(f"⚠️ WATCH KOREKSI! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.90)} | CUT {fmt(price*0.85)} | TP {fmt(price*1.20)} | MODAL 200rb!"); claimed=True
                 mom_hidup=chg_15m>5 and premium<10
                 bahaya=calon and not mom_hidup and not is_tipis and not is_bext and not mom_kuat and not is_koreksi and not is_grind and not is_radar and not is_pump and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_trending and not is_vert_lock
                 bahaya_mahal=calon_mahal and not mom_hidup and not is_tipis and not is_bext and not mom_kuat and not is_koreksi and not is_grind and not is_radar and not is_pump and not is_watch_pucuk and not is_explosive and not is_explosive_raw and not is_trending and not is_vert_lock
                 if bahaya or bahaya_mahal:
                     if bahaya_mahal and not bahaya: T['bahaya'].append(f"⛔ PUMP BAHAYA - MAHAL! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL {premium:.0f}%! JANGAN BELI!")
                     else: T['bahaya'].append(f"⛔ PUMP BAHAYA - PUCUK! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | JANGAN KEJAR!")
-                    claimed=True; cur_tier="bahaya"
+                    claimed=True
                 if has_g and 30<premium<100 and 0<=naik<=10 and pos<20 and chg_15m>=-2 and vol>=30_000_000 and not is_explosive and not is_explosive_raw and not is_vert_lock:
-                    T['watch'].append(f"👀 WATCH INDO LEAD! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL! | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} | MODAL 200rb!"); claimed=True; cur_tier="watch"
+                    T['watch'].append(f"👀 WATCH INDO LEAD! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | INDO MAHAL! | ENTRY {ent_txt} | CUT {fmt(cut)} | TP1 {fmt(tp1)} | MODAL 200rb!"); claimed=True
                 if 30<=naik<=60 and 40<=pos<=70 and 20_000_000<=vol<=200_000_000 and (premium<-20 or premium>30) and -3<=chg_15m<=1 and not is_explosive and not is_explosive_raw and not is_vert_lock:
-                    T['lanjutan'].append(f"👀 WATCH PUMP LANJUTAN! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} | CUT {fmt(price*0.93)} | TP1 {fmt(price*1.15)} | MODAL 200rb!"); claimed=True; cur_tier="lanjutan"
-        if cur_tier: new_last_tier[t['pair']]=cur_tier
-        elif prev_tier: new_last_tier[t['pair']]=prev_tier
-    save_json(VOL_FILE,new_vol); save_json(PRICE_FILE,new_price); save_json(OI_FILE,new_oi); save_json(GLOBAL_FILE,new_global); save_json(PRERUN_FILE,new_prerun); save_json(LAST_TIER_FILE,new_last_tier); save_json(FALL_FILE,new_fall)
+                    T['lanjutan'].append(f"👀 WATCH PUMP LANJUTAN! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price)} | CUT {fmt(price*0.93)} | TP1 {fmt(price*1.15)} | MODAL 200rb!"); claimed=True
+    save_json(VOL_FILE,new_vol); save_json(PRICE_FILE,new_price); save_json(OI_FILE,new_oi); save_json(GLOBAL_FILE,new_global); save_json(PRERUN_FILE,new_prerun)
     def srt(lst): return [x[1] for x in sorted(lst,key=lambda y:y[0],reverse=True)] if lst and isinstance(lst[0],tuple) else lst
     S={k:srt(v) for k,v in T.items()}
     top5=[]; seen=set()
@@ -482,15 +470,14 @@ def scan():
         if sp not in seen: seen.add(sp); top5.append(line)
         if len(top5)>=5: break
     warn=" ⚠️ KOINS TURUN! CEK API!" if len(tickers)<120 else ""
-    msg=f"=== V51.7 - NEO DIBUKA + POLA GALA + AKUM! {now} - {len(tickers)} KOINS{warn} ===\n"
+    msg=f"=== V50.9 - AUDIT MENDALAM INDODAX + GLOBAL FLOOR -2%! {now} - {len(tickers)} KOINS{warn} ===\n"
     msg+=f"🏆 TOP 5 - Harga scan {now}! Cek App!:\n"+("\n".join(top5) if top5 else "Belum ada TOP 5!")+"\n\n"
-    for title,key,empty in [("🔥 EXPLOSIVE INDO [MAX 5 - AWAL MARKET KECIL, VERTIKAL RETEST]","explosive","Belum ada EXPLOSIVE INDO!"),("🟡 EXPLOSIVE MUDA [MAX 5 - TANGKAP SEBELUM AWAL]","muda","Belum ada EXPLOSIVE MUDA!"),("🟠 EXPLOSIVE RECEH [MAX 5 - VERTIKAL RECEH + RECEH MURNI + 1 CANDLE + SEPI + NOGLOBAL + STICKY, MODAL 50RB!]","receh","Belum ada EXPLOSIVE RECEH!"),("🟣 V-REVERSAL [MAX 5 - BARU BALIK DARI LOW!]","vreversal","Belum ada V-REVERSAL!"),("🟢 DISCOUNT [MAX 5 - POLA TEMEN 100%+! BELI BARANG MURAH!]","discount","Belum ada DISCOUNT!"),("🟢 PANTUL KAPITULASI [MAX 5 - WATCH PANTUL, LIMIT OB]","kapitulasi","Belum ada PANTUL KAPITULASI!"),("🟣 AKUM BANDAR DIEM [MAX 5 - STAGE -2, BELUM NAIK, BANDAR NGUMPULIN]","akum","Belum ada AKUM BANDAR DIEM!"),("🟢 PRE-RUN KONFIRMASI [MAX 5]","konfirmasi","Belum ada PRE-RUN KONFIRMASI!"),("🟢 PRE-RUN RADAR [MAX 5]","pre_run","Belum ada PRE-RUN!"),("🐢 MERAMBAT [MAX 5]","merambat","Gak ada MERAMBAT!"),("🌍 GLOBAL RADAR RUNNING [MAX 5]","global_radar","Gak ada GLOBAL RADAR!"),("🌍 GLOBAL LEAD [MAX 5]","lead","Gak ada GLOBAL LEAD!"),("🔥 PUMP + TRENDING [MAX 5]","trending","Gak ada TRENDING!"),("📡 RADAR CLASSIC [MAX 5]","radar_classic","Belum ada RADAR CLASSIC!"),("📡 RADAR CEPET [MAX 5]","radar","Belum ada RADAR CEPET!"),("⚠️ WATCH TELAT [MAX 5]","telat","Gak ada TELAT!"),("🌊 TREND GRIND [MAX 5]","grind","Belum ada TREND GRIND!"),("⚠️ WATCH KOREKSI [MAX 5]","koreksi","Gak ada WATCH KOREKSI!"),("👀 WATCH INDO LEAD [MAX 5]","watch","Gak ada WATCH!"),("👀 WATCH PUMP LANJUTAN [MAX 10 - JARING BIAR TIDAK HILANG]","lanjutan","Gak ada PUMP LANJUTAN!"),("⛽ GAS AWAL [MAX 5]","gas","Belum ada GAS AWAL!"),("🚀 PUMP CEPET [MAX 5]","pumpcepet","Belum ada PUMP CEPET!"),("🌍 BULLISH GLOBAL [MAX 5]","global","Belum ada BULLISH GLOBAL!"),("👑 BANDAR INDO [MAX 5]","indo","Belum ada BANDAR INDO!"),("💥 GAP 0 [MAX 5]","gap0","Belum ada GAP!"),("🚀 GAP 1B [MAX 5]","gap1b","Tidak ada"),("🚀 BREAKOUT [MAX 5]","breakout","Belum ada BREAKOUT!"),("🚀 BREAKOUT EXT [MAX 5]","breakout_ext","Belum ada BREAKOUT EXT!"),("🔥 OI REAL [MAX 5]","oi","Belum ada OI REAL!"),("🔥 VOL+GLOBAL [MAX 5]","volglobal","Belum ada VOL+GLOBAL!"),("⛔ PUMP BAHAYA [MAX 5]","bahaya","Gak ada pump bahaya!")]:
-        lim=10 if key=="lanjutan" else 5
-        msg+=f"{title}:\n"+("\n".join(S[key][:lim]) if S[key] else empty)+"\n\n"
-    msg+=f"📌 V51.7! Harga scan {now}! Cek App! Cron 5 menit!\n"
+    for title,key,empty in [("🔥 EXPLOSIVE INDO [MAX 5 - AWAL MARKET KECIL, VERTIKAL RETEST]","explosive","Belum ada EXPLOSIVE INDO!"),("🟡 EXPLOSIVE MUDA [MAX 5 - TANGKAP SEBELUM AWAL]","muda","Belum ada EXPLOSIVE MUDA!"),("🟠 EXPLOSIVE RECEH [MAX 5 - VERTIKAL RECEH + RECEH MURNI + 1 CANDLE + SEPI + NOGLOBAL, MODAL 50RB!]","receh","Belum ada EXPLOSIVE RECEH!"),("🟣 V-REVERSAL [MAX 5 - BARU BALIK DARI LOW!]","vreversal","Belum ada V-REVERSAL!"),("🟢 DISCOUNT [MAX 5 - POLA TEMEN 100%+! BELI BARANG MURAH!]","discount","Belum ada DISCOUNT!"),("🟢 PANTUL KAPITULASI [MAX 5 - WATCH PANTUL, LIMIT OB]","kapitulasi","Belum ada PANTUL KAPITULASI!"),("🟢 PRE-RUN KONFIRMASI [MAX 5]","konfirmasi","Belum ada PRE-RUN KONFIRMASI!"),("🟢 PRE-RUN RADAR [MAX 5]","pre_run","Belum ada PRE-RUN!"),("🐢 MERAMBAT [MAX 5]","merambat","Gak ada MERAMBAT!"),("🌍 GLOBAL RADAR RUNNING [MAX 5]","global_radar","Gak ada GLOBAL RADAR!"),("🌍 GLOBAL LEAD [MAX 5]","lead","Gak ada GLOBAL LEAD!"),("🔥 PUMP + TRENDING [MAX 5]","trending","Gak ada TRENDING!"),("📡 RADAR CLASSIC [MAX 5]","radar_classic","Belum ada RADAR CLASSIC!"),("📡 RADAR CEPET [MAX 5]","radar","Belum ada RADAR CEPET!"),("⚠️ WATCH TELAT [MAX 5]","telat","Gak ada TELAT!"),("🌊 TREND GRIND [MAX 5]","grind","Belum ada TREND GRIND!"),("⚠️ WATCH KOREKSI [MAX 5]","koreksi","Gak ada WATCH KOREKSI!"),("👀 WATCH INDO LEAD [MAX 5]","watch","Gak ada WATCH!"),("👀 WATCH PUMP LANJUTAN [MAX 5]","lanjutan","Gak ada PUMP LANJUTAN!"),("⛽ GAS AWAL [MAX 5]","gas","Belum ada GAS AWAL!"),("🚀 PUMP CEPET [MAX 5]","pumpcepet","Belum ada PUMP CEPET!"),("🌍 BULLISH GLOBAL [MAX 5]","global","Belum ada BULLISH GLOBAL!"),("👑 BANDAR INDO [MAX 5]","indo","Belum ada BANDAR INDO!"),("💥 GAP 0 [MAX 5]","gap0","Belum ada GAP!"),("🚀 GAP 1B [MAX 5]","gap1b","Tidak ada"),("🚀 BREAKOUT [MAX 5]","breakout","Belum ada BREAKOUT!"),("🚀 BREAKOUT EXT [MAX 5]","breakout_ext","Belum ada BREAKOUT EXT!"),("🔥 OI REAL [MAX 5]","oi","Belum ada OI REAL!"),("🔥 VOL+GLOBAL [MAX 5]","volglobal","Belum ada VOL+GLOBAL!"),("⛔ PUMP BAHAYA [MAX 5]","bahaya","Gak ada pump bahaya!")]:
+        msg+=f"{title}:\n"+("\n".join(S[key][:5]) if S[key] else empty)+"\n\n"
+    msg+=f"📌 V50.9! AUDIT MENDALAM! GLOBAL FLOOR -2%! ONT + EDENA BUKA! PEPE BUKA! LUNA WATCH ONLY! HOLD 5! Harga scan {now}! Cek App! Cron 5 menit!\n"
     return msg
 def should_send(msg):
-    markers=("🔥 EXPLOSIVE AWAL!","🔥 EXPLOSIVE VERTIKAL!","🔥 EXPLOSIVE TOKEN SAHAM!","🟡 EXPLOSIVE MUDA!","🟠 EXPLOSIVE RECEH!","🟠 RECEH 1 CANDLE!","🟠 RECEH SEPI!","🟠 RECEH NOGLOBAL!","🟠 RECEH STICKY!","🔥 EXPLOSIVE VERTIKAL RECEH!","🟣 V-REVERSAL!","🟢 DISCOUNT GLOBAL!","🟢 DISCOUNT LOW!","🟢 PANTUL KAPITULASI [","🟣 AKUM BANDAR DIEM","🟢 PRE-RUN KONFIRMASI! |","🔥 PUMP TIPIS AWAL! |","🔥 PUMP 1 CANDLE! |","🔥 BANDAR INDO PUMP! |","🌍 GLOBAL RADAR RUNNING! |","🐢 MERAMBAT [","🐢 MERAMBAT LOOSE [","📡 RADAR CLASSIC! |","📡 RADAR CEPET! |","⛽ GAS AWAL! |","👀 WATCH ONLY TERBANG! |")
+    markers=("🔥 EXPLOSIVE AWAL!","🔥 EXPLOSIVE VERTIKAL!","🔥 EXPLOSIVE TOKEN SAHAM!","🟡 EXPLOSIVE MUDA!","🟠 EXPLOSIVE RECEH!","🟠 RECEH 1 CANDLE!","🟠 RECEH SEPI!","🟠 RECEH NOGLOBAL!","🔥 EXPLOSIVE VERTIKAL RECEH!","🟣 V-REVERSAL!","🟢 DISCOUNT GLOBAL!","🟢 DISCOUNT LOW!","🟢 PANTUL KAPITULASI [","🟢 PRE-RUN KONFIRMASI! |","🔥 PUMP TIPIS AWAL! |","🔥 PUMP 1 CANDLE! |","🔥 BANDAR INDO PUMP! |","🌍 GLOBAL RADAR RUNNING! |","🐢 MERAMBAT [","🐢 MERAMBAT LOOSE [","📡 RADAR CLASSIC! |","📡 RADAR CEPET! |")
     if any(l.startswith(markers) and " | " in l for l in msg.splitlines()): return True
     try: last=json.load(open(LAST_SEND_FILE)).get("ts",0)
     except: last=0
