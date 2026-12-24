@@ -82,7 +82,7 @@ def get_tickers():
         if last==0 or low==0 or high==low: continue
         out.append({'pair':pair,'sym':pair.replace('_idr','').upper(),'last':last,'low':low,'high':high,'vol':vol,'pos':(last-low)/(high-low)*100,'naik':(last-low)/low*100})
     return out
-   def get_global():
+def get_global():
     vals={}; prices={}; has_global=set(); ex_count={}; seen={}
     def upd(sym,val,name,usd=None):
         try: val=float(val)
