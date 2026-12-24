@@ -318,7 +318,7 @@ def scan():
                 line=f"🔥 EXPLOSIVE VERTIKAL! WATCH RETEST JANGAN MARKET! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn {vol_label} | {gp_txt} | {prem_txt} | VERTIKAL SUDAH LEWAT! PASANG LIMIT RETEST! | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 100rb!"
                 T['explosive'].append((score_ex,line)); T['trending'].append((score_ex,line))
                 top_other.append((score_ex+200,f"🏆 TOP [EXPLOSIVE VERTIKAL RETEST]! | {disp(sym)} Rp{fmt(price)} | ENTRY {fmt(rt_low)}-{fmt(rt_high)} LIMIT RETEST! JANGAN MARKET! | CUT {fmt(rt_low*0.92)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | MODAL 100rb!"))
-                        if is_merambat:
+        if is_merambat:
             entered=True; mc=min(price*0.97,ent_low*0.97); label="MERAMBAT" if is_merambat_asli else "MERAMBAT LOOSE"
             T['merambat'].append((vol_share_1j+chg_60m,f"🐢 {label} [STAGE 0]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% +30m {chg_30m:.1f}% +1J {chg_60m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {ent_txt} | CUT {fmt(mc)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | MODAL 200rb!"))
             top_merambat.append((vol_share_1j+chg_60m+50,f"🏆 TOP [MERAMBAT]! | {disp(sym)} Rp{fmt(price)} | ENTRY {ent_txt} | CUT {fmt(mc)} | TP1 {fmt(price*1.10)} TP2 {fmt(price*1.25)} | +15m {chg_15m:.1f}% +1J {chg_60m:.1f}% | MODAL 200rb!")); top_other.append(top_merambat[-1])
