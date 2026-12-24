@@ -364,7 +364,7 @@ def scan():
             else: T['bahaya'].append(f"⛔ PUMP BAHAYA - PUCUK! | {disp(sym)} Rp{fmt(price)} | Indo {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | JANGAN KEJAR!")
         if naik>=20 and pos>=60 and vol>=200_000_000 and not entered and not is_dead and not is_breakout and not is_tipis and not is_explosive:
             T['trending'].append((naik,f"🔥 WATCH NAIK TERUS [CATCH-ALL]! | {disp(sym)} Rp{fmt(price)} | Naik {naik:.1f}% Pos {pos:.0f}% +15m {chg_15m:.1f}% | Vol {vol/1e6:.0f}Mn | {gp_txt} | {prem_txt} | ENTRY {fmt(price*0.85)}-{fmt(price*0.90)} OB | CUT {fmt(price*0.82)} | TP {fmt(price*1.10)} | MODAL 100rb!"))
-            lead_ok=chg_15m>=-3 and chg_60m>=-3
+        lead_ok=chg_15m>=-3 and chg_60m>=-3
         is_lead_a=has_g and gp>=12 and gap>5 and 0<=naik<=6 and pos<=50 and prem_ok and vol>=20_000_000 and not is_dead and lead_ok and not is_explosive
         is_lead_b=has_g and gp>=5 and gap>=1.5 and 0<=naik<=6 and pos<=50 and prem_ok and vol>=20_000_000 and not is_dead and lead_ok and not is_explosive
         is_lead_bagus=has_g and 4<=gp<=8 and 2<=gap<=4.5 and 1.5<=naik<=3.5 and 25<=pos<=45 and vol>=20_000_000 and not is_dead and lead_ok and prem_ok and not is_explosive
