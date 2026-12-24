@@ -1,9 +1,8 @@
-name: V25 SPIKE 5MENIT + BANDAR 6JAM
+name: V50.3 SPIKE 5MENIT + AKUM BANDAR
 
 on:
   workflow_dispatch:
 
-# BIAR GAK NUMPUK! Kalo ada run baru, run lama otomatis di-cancel!
 concurrency:
   group: bot-v25
   cancel-in-progress: true
@@ -16,25 +15,27 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      
+
       - name: Install dependencies
         run: pip install requests pytz
 
-      - name: Run Bot V25 Spike 5Menit
+      - name: Run Bot V50.3
         env:
           TELE_TOKEN: ${{ secrets.TELE_TOKEN }}
           TELE_CHAT_ID: ${{ secrets.TELE_CHAT_ID }}
         run: python main.py
 
-      - name: Simpan Vol History 6 Jam + Price 5 Menit
+      - name: Simpan Semua History
         run: |
           git config user.name "bot"
           git config user.email "bot@bot.com"
-          git add vol_history.json price_history.json
-          git commit -m "vol 6jam + price 5menit" || true
+          for f in vol_history.json price_history.json oi_history.json global_history.json prerun_history.json last_send.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          git commit -m "history v50.3" || true
           git push || true
